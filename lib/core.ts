@@ -48,6 +48,7 @@ export type Source = {
   published_at: string | null;
   collected_by: string | null;
   via: string | null;
+  visibility: "team" | "restricted";
   created_at: string;
 };
 
@@ -296,3 +297,186 @@ export async function myRecent(m: Member) {
   ) as { tool: string; args: Record<string, unknown>; result: Record<string, unknown>; at: string }[];
   return rows;
 }
+
+// ───────── 웹진 글 ─────────
+
+export type ArticleType = "market" | "case" | "field" | "brief";
+export type ArticleStatus = "draft" | "review" | "published";
+
+export const ARTICLE_TYPE_LABEL: Record<ArticleType, string> = {
+  market: "시장조사",
+  case: "사례조사",
+  field: "현장노트",
+  brief: "브리프",
+};
+export const ARTICLE_STATUS_LABEL: Record<ArticleStatus, string> = {
+  draft: "초안",
+  review: "검토 요청",
+  published: "발행",
+};
+
+export type Article = {
+  id: number;
+  type: ArticleType;
+  title: string;
+  dek: string | null;
+  cover_url: string | null;
+  body_md: string;
+  place_codes: string[];
+  source_ids: number[];
+  status: ArticleStatus;
+  authors: string[];
+  created_by: string | null;
+  rev: number;
+  published_at: string | null;
+  published_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export const SOURCE_CITE_RE = /\[(S-\d{6})\]/g;
+
+/** 본문의 [S-000012] 인용 + 명시한 코드를 합쳐 자료 id 로 바꾼다. 없는 코드는 오류. */
+async function resolveSources(body: string | undefined, codes: string[] | undefined): Promise<number[]> {
+  const all = new Set((codes ?? []).map((c) => c.trim().toUpperCase()));
+  for (const m of (body ?? "").matchAll(SOURCE_CITE_RE)) all.add(m[1]);
+  const list = [...all];
+  if (!list.length) return [];
+  const rows = check(await db().from("sources").select("id,code").in("code", list)) as { id: number; code: string }[];
+  const missing = list.filter((c) => !rows.some((r) => r.code === c));
+  if (missing.length) throw new UserError(`없는 자료 코드: ${missing.join(", ")}. add_source 로 먼저 넣으세요.`);
+  return rows.map((r) => r.id);
+}
+
+function checkCover(url?: string) {
+  if (url && !/^https:\/\//i.test(url)) throw new UserError("cover_url 은 https:// 로 시작하는 이미지 주소여야 합니다.");
+}
+
+export async function draftArticle(
+  m: Member,
+  via: string | null,
+  input: { type: ArticleType; title: string; dek?: string; body_md: string; codes?: string[]; source_codes?: string[]; cover_url?: string },
+) {
+  requireWriter(m);
+  checkCover(input.cover_url);
+  const codes = input.codes?.length ? await assertCodes(input.codes) : [];
+  const sourceIds = await resolveSources(input.body_md, input.source_codes);
+  const row = check(
+    await db()
+      .from("articles")
+      .insert({
+        type: input.type,
+        title: input.title,
+        dek: input.dek ?? null,
+        body_md: input.body_md,
+        cover_url: input.cover_url ?? null,
+        place_codes: codes,
+        source_ids: sourceIds,
+        authors: [m.id],
+        created_by: m.id,
+      })
+      .select("*")
+      .single(),
+  ) as Article;
+  await audit(m, via, "draft_article", { type: input.type, title: input.title, codes }, { id: row.id });
+  return row;
+}
+
+export async function getArticle(id: number): Promise<Article | null> {
+  return check(await db().from("articles").select("*").eq("id", id).maybeSingle()) as Article | null;
+}
+
+export async function listArticles(opts: { status?: ArticleStatus[]; type?: ArticleType; limit?: number } = {}) {
+  let q = db().from("articles").select("*").order("updated_at", { ascending: false }).limit(opts.limit ?? 50);
+  if (opts.status?.length) q = q.in("status", opts.status);
+  if (opts.type) q = q.eq("type", opts.type);
+  return check(await q) as Article[];
+}
+
+export async function updateArticle(
+  m: Member,
+  via: string | null,
+  input: {
+    id: number;
+    base_rev: number;
+    title?: string;
+    dek?: string;
+    body_md?: string;
+    cover_url?: string;
+    codes?: string[];
+    source_codes?: string[];
+    note?: string;
+  },
+) {
+  requireWriter(m);
+  checkCover(input.cover_url);
+  const codes = input.codes ? await assertCodes(input.codes) : null;
+  let sourceIds: number[] | null = null;
+  if (input.body_md !== undefined || input.source_codes) {
+    const cur = await getArticle(input.id);
+    if (!cur) throw new UserError(`글 #${input.id} 이 없습니다.`);
+    const ids = await resolveSources(input.body_md ?? cur.body_md, input.source_codes);
+    sourceIds = [...new Set([...cur.source_ids, ...ids])];
+  }
+  const res = await db().rpc("update_article", {
+    p_id: input.id,
+    p_base_rev: input.base_rev,
+    p_title: input.title ?? null,
+    p_dek: input.dek ?? null,
+    p_body: input.body_md ?? null,
+    p_cover: input.cover_url ?? null,
+    p_place_codes: codes,
+    p_source_ids: sourceIds,
+    p_editor: m.id,
+    p_via: via,
+    p_note: input.note ?? null,
+  });
+  if (res.error) {
+    const msg = res.error.message;
+    if (msg.includes("ARTICLE_NOT_FOUND")) throw new UserError(`글 #${input.id} 이 없습니다.`);
+    if (msg.includes("ARTICLE_PUBLISHED")) throw new UserError("이미 발행된 글은 MCP 로 고칠 수 없습니다. 편집 권한자가 웹에서 발행을 내린 뒤 수정하세요.");
+    const conflict = /REV_CONFLICT:(\d+)/.exec(msg);
+    if (conflict) {
+      const cur = await getArticle(input.id);
+      throw new UserError(
+        `다른 사람이 먼저 고쳤습니다 (현재 rev ${conflict[1]}, 보낸 base_rev ${input.base_rev}). 아래 최신 본문에 네 수정을 합쳐서 base_rev=${conflict[1]} 로 다시 보내라.\n\n---\n# ${cur?.title}\n${cur?.dek ?? ""}\n\n${cur?.body_md}`,
+      );
+    }
+    throw new Error(msg);
+  }
+  const row = res.data as Article;
+  await audit(m, via, "update_article", { id: input.id, base_rev: input.base_rev, note: input.note }, { rev: row.rev });
+  return row;
+}
+
+export async function setArticleStatus(m: Member, via: string | null, id: number, status: ArticleStatus) {
+  const cur = await getArticle(id);
+  if (!cur) throw new UserError(`글 #${id} 이 없습니다.`);
+  if (status === "review") {
+    requireWriter(m);
+    if (cur.status !== "draft") throw new UserError(`지금 상태(${ARTICLE_STATUS_LABEL[cur.status]})에서는 검토 요청할 수 없습니다.`);
+  } else {
+    // 발행 · 발행 취소 · 초안으로 되돌리기는 편집 권한자만
+    if (m.role !== "editor") throw new UserError("발행 · 발행 취소는 편집 권한자만 할 수 있습니다.");
+  }
+  const patch: Record<string, unknown> = { status, updated_at: new Date().toISOString() };
+  if (status === "published") {
+    patch.published_at = cur.published_at ?? new Date().toISOString();
+    patch.published_by = m.id;
+  }
+  const row = check(await db().from("articles").update(patch).eq("id", id).select("*").single()) as Article;
+  await audit(m, via, `article_${status}`, { id }, { status });
+  return row;
+}
+
+export async function sourcesByIds(ids: number[]) {
+  if (!ids.length) return [] as Source[];
+  return check(await db().from("sources").select("*").in("id", ids)) as Source[];
+}
+
+export async function placesByCodes(codes: string[]) {
+  if (!codes.length) return [] as Place[];
+  return check(await db().from("places").select("*").in("code", codes)) as Place[];
+}
+
+export { memberNames };

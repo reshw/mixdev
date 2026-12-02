@@ -115,7 +115,7 @@ export default async function PlacePage({ params }: { params: Promise<{ code: st
             })}
             <a href="#sources">연결된 자료 <span className="muted">({sources.length})</span></a>
             <div style={{ marginTop: 16 }}>
-              <Link href="/" className="muted">← 전체 현장</Link>
+              <Link href="/team" className="muted">← 전체 현장</Link>
             </div>
           </nav>
         </aside>

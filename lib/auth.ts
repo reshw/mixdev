@@ -18,3 +18,9 @@ export async function memberByToken(token: string | null | undefined): Promise<M
   if (!data || data.disabled_at) return null;
   return { id: data.id, name: data.name, email: data.email, role: data.role };
 }
+
+export async function memberById(id: string): Promise<Member | null> {
+  const { data } = await db().from("members").select("id,name,email,role,disabled_at").eq("id", id).maybeSingle();
+  if (!data || data.disabled_at) return null;
+  return { id: data.id, name: data.name, email: data.email, role: data.role };
+}

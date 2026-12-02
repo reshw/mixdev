@@ -10,8 +10,8 @@ export default async function Home() {
   return (
     <>
       <div className="eyebrow" style={{ marginTop: 32 }}>시장조사 · 사례조사</div>
-      <h1>현장별로 쌓이는 리서치</h1>
-      <p className="muted">각자의 Claude 에서 자료를 넣으면 여기 현장 위키로 모입니다. 아직 연결 전이면 <Link href="/connect">커넥터 연결</Link>부터.</p>
+      <h1>현장별로 쌓이는 리서치 (작업실)</h1>
+      <p className="muted">각자의 Claude 에서 자료를 넣으면 여기 현장 위키로 모입니다. 아직 연결 전이면 <Link href="/team/connect">커넥터 연결</Link>부터.</p>
 
       <h2>현장 · 사례 · 주제 ({places.length})</h2>
       {places.length === 0 ? (
@@ -19,7 +19,7 @@ export default async function Home() {
       ) : (
         <div className="grid">
           {places.map((p) => (
-            <Link key={p.code} href={`/p/${p.code}`} className="card">
+            <Link key={p.code} href={`/team/p/${p.code}`} className="card">
               <span className={`chip ${p.kind}`}>{KIND_LABEL[p.kind]}</span> <span className="code muted">{p.code}</span>
               <h3>{p.name}</h3>
               <div className="meta">{[p.region || p.address, p.use_type].filter(Boolean).join(" · ") || " "}</div>
@@ -35,7 +35,7 @@ export default async function Home() {
           <ul className="feed">
             {activity.blocks.map((b) => (
               <li key={b.id}>
-                <Link href={`/p/${b.place_code}#${encodeURIComponent(b.section)}`}>
+                <Link href={`/team/p/${b.place_code}#${encodeURIComponent(b.section)}`}>
                   <span className="code muted">{b.place_code}</span> {name.get(b.place_code)} › {b.section}
                 </Link>
                 <div className="muted">{b.body_md.replace(/\s+/g, " ").slice(0, 120)}</div>
