@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { ArticleBody } from "@/components/ArticleBody";
 import { UsePills, ZineShell, filterHref, isUpdated } from "@/components/Zine";
 import { ARTICLE_TYPE_LABEL, SCOPE_LABEL, getArticle, sourcesByIds } from "@/lib/core";
 
 export const dynamic = "force-dynamic";
 
-async function load(idParam: string) {
+// generateMetadata 와 페이지가 같은 글을 두 번 읽지 않게 요청 단위로 묶는다
+const load = cache(async (idParam: string) => {
   const id = Number(idParam);
   if (!Number.isInteger(id) || id <= 0) return null;
   const a = await getArticle(id);
   return a && a.status === "published" ? a : null;
-}
+});
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const a = await load((await params).id);

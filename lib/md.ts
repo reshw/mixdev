@@ -12,6 +12,8 @@ md.use({
     link(token) {
       const href = /^(https?:|mailto:|\/|#)/i.test(token.href) ? token.href : "#";
       const inner = this.parser.parseInline(token.tokens);
+      // 각주(#fn-1) · 목차(#s-1) · 사이트 안 링크는 같은 탭에서. 새 탭은 외부 링크만.
+      if (/^[#/]/.test(href)) return `<a href="${esc(href)}">${inner}</a>`;
       return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
     },
     image(token) {
