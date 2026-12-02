@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ARTICLE_TYPE_LABEL, SCOPE_LABEL, USES, listPublished, type Article, type ArticleType, type PublicFilter, type Scope, type Use } from "@/lib/core";
-import { UsePills, ZineShell, filterHref, filterTitle, isNew, isUpdated, titlePrefix } from "@/components/Zine";
+import { FilterBar, UsePills, ZineShell, filterHref, filterTitle, isNew, isUpdated } from "@/components/Zine";
 
 export const dynamic = "force-dynamic";
 
@@ -16,20 +16,7 @@ function excerpt(a: Article, n = 160) {
     .slice(0, n);
 }
 
-function groupLabel(iso: string | null) {
-  if (!iso) return "기타";
-  const d = new Date(iso);
-  const now = new Date();
-  if (now.getTime() - d.getTime() < 7 * 86400_000) return "이번 주";
-  const ym = (x: Date) => x.getFullYear() * 12 + x.getMonth();
-  if (ym(d) === ym(now)) return "이번 달";
-  if (ym(d) === ym(now) - 1) return "지난달";
-  return `${d.getFullYear()}년 ${d.getMonth() + 1}월`;
-}
 
-function mmdd(iso: string | null) {
-  return iso ? iso.slice(5, 10) : "";
-}
 
 function parse(sp: Record<string, string | undefined>): PublicFilter {
   return {
@@ -40,15 +27,6 @@ function parse(sp: Record<string, string | undefined>): PublicFilter {
   };
 }
 
-const TOOLS: { label: string; f: PublicFilter }[] = [
-  { label: "최신순", f: {} },
-  { label: "국내", f: { scope: "domestic" } },
-  { label: "해외", f: { scope: "overseas" } },
-  { label: "주거", f: { use: "res" } },
-  { label: "오피스", f: { use: "off" } },
-  { label: "리테일", f: { use: "ret" } },
-  { label: "호텔", f: { use: "htl" } },
-];
 
 export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -60,30 +38,22 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const feature = showFeature ? rows[0] : null;
   const list = showFeature ? rows.slice(1) : rows;
 
-  const groups: { label: string; items: Article[] }[] = [];
-  for (const a of list) {
-    const g = groupLabel(a.published_at);
-    if (groups.at(-1)?.label !== g) groups.push({ label: g, items: [] });
-    groups.at(-1)!.items.push(a);
-  }
-  const toolOn = (t: PublicFilter) => t.scope === f.scope && t.use === f.use && !f.type && !f.q;
+  const date = (iso: string | null) => (iso ?? "").slice(0, 10).replace(/-/g, ".");
+  const kicker = (a: Article) => [ARTICLE_TYPE_LABEL[a.type], a.scope ? SCOPE_LABEL[a.scope] : null].filter(Boolean).join(" · ");
 
   return (
-    <ZineShell active={f}>
-      <div className="z-title">
-        <h1>{filterTitle(f)}</h1>
+    <ZineShell>
+      <div className="z-head">
+        <div>
+          <div className="eyebrow">복합사업팀 웹진</div>
+          <h1>{filterTitle(f)}</h1>
+        </div>
         <form action="/" className="z-search" role="search">
           <input type="search" name="q" defaultValue={f.q ?? ""} placeholder="제목 검색" aria-label="제목 검색" />
         </form>
       </div>
 
-      <div className="z-tools">
-        {TOOLS.map((t) => (
-          <Link key={t.label} href={filterHref(t.f)} className={toolOn(t.f) ? "on" : undefined}>
-            {t.label}
-          </Link>
-        ))}
-      </div>
+      <FilterBar active={f} />
 
       {rows.length === 0 && (
         <div className="z-empty">
@@ -101,40 +71,35 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
             {isNew(feature) && <span className="badge-new">NEW</span>}
           </div>
           <div className="z-feat-body">
-            <span className="k">
-              커버 · {ARTICLE_TYPE_LABEL[feature.type]}
-              {feature.scope ? ` · ${SCOPE_LABEL[feature.scope]}` : ""} · {feature.published_at?.slice(0, 10).replace(/-/g, ".")}
-            </span>
+            <span className="k">{kicker(feature)}</span>
             <b>{feature.title}</b>
             <p>{excerpt(feature, 220)}</p>
-            <UsePills uses={feature.uses} />
+            <div className="z-meta">
+              <UsePills uses={feature.uses} />
+              <span>{date(feature.published_at)}</span>
+            </div>
           </div>
         </Link>
       )}
 
-      {groups.map((g) => (
-        <section key={g.label}>
-          <div className="z-group">{g.label}</div>
-          <div className="z-list">
-            {g.items.map((a) => {
-              const fresh = isNew(a);
-              return (
-                <Link key={a.id} href={`/articles/${a.id}`} className={fresh ? "z-row unread" : "z-row"}>
-                  <span className="who">복합사업팀</span>
-                  <span className="ttl">
-                    {fresh ? <span className="badge-new">NEW</span> : isUpdated(a) ? <span className="badge-upd">UPDATE</span> : null}
-                    <span className="t">
-                      [{titlePrefix(a)}] {a.title}
-                    </span>
-                  </span>
-                  <UsePills uses={a.uses} />
-                  <span className="d">{mmdd(a.published_at)}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      ))}
+      {list.length > 0 && (
+        <div className="z-grid">
+          {list.map((a) => (
+            <Link key={a.id} href={`/articles/${a.id}`} className="z-card">
+              <span className="k">
+                {kicker(a)}
+                {isNew(a) ? <span className="badge-new">NEW</span> : isUpdated(a) ? <span className="badge-upd">UPDATE</span> : null}
+              </span>
+              <b>{a.title}</b>
+              <p>{excerpt(a, 120)}</p>
+              <div className="z-meta">
+                <UsePills uses={a.uses} />
+                <span>{date(a.published_at)}</span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
 
       {pages > 1 && (
         <nav className="z-pager" aria-label="페이지">

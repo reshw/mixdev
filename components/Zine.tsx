@@ -1,4 +1,4 @@
-// 공개 웹진 틀 — design/color-guide.html "05 · PREVIEW" (그룹웨어 메일함 틀: 레일 · 메뉴 · 목록)
+// 웹진 화면 조각 — 그룹웨어 포털 톤(design/color-guide.html 토큰), 모바일 우선
 import Link from "next/link";
 import {
   ARTICLE_TYPE_LABEL,
@@ -58,61 +58,38 @@ export function titlePrefix(a: Pick<Article, "type" | "scope">) {
   return { market: "리포트", field: "현장", brief: "브리프" }[a.type as Exclude<ArticleType, "case">];
 }
 
-function RailIcon({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  );
+/** 웹진 본문 틀 — 상단 바는 레이아웃(SiteHeader)이 그린다. */
+export function ZineShell({ children }: { active?: PublicFilter | null; children: React.ReactNode }) {
+  return <main className="z-main">{children}</main>;
 }
 
-export async function ZineShell({ active, children }: { active: PublicFilter | null; children: React.ReactNode }) {
+/** 필터 칩 — 지역 · 용도 · 유형. 모바일에선 한 줄 가로 스크롤. */
+export async function FilterBar({ active }: { active: PublicFilter }) {
   const c = await publishedCounts();
-  const cur = (f: PublicFilter) => (active && same(active, f) ? "cur" : undefined);
-  const Item = ({ f, label, n, sub }: { f: PublicFilter; label: string; n?: number; sub?: boolean }) => (
-    <Link href={filterHref(f)} className={[sub ? "sub" : "", cur(f) ?? ""].join(" ").trim() || undefined}>
-      {label} {n ? <small>{n}</small> : null}
+  const on = (f: PublicFilter) => same(active, f);
+  const Chip = ({ f, label, n }: { f: PublicFilter; label: string; n?: number }) => (
+    <Link href={filterHref(f)} className={on(f) ? "fchip on" : "fchip"} aria-current={on(f) ? "page" : undefined}>
+      {label}
+      {n ? <small>{n}</small> : null}
     </Link>
   );
-
   return (
-    <div className="z-app">
-      <div className="z-rail">
-        <Link href="/" className="z-logo" aria-label="웹진 첫 화면">
-          MX
-        </Link>
-        <Link href="/" className="z-rail-btn on" title="웹진">
-          <RailIcon d="M4 5h11a3 3 0 0 1 3 3v11H7a3 3 0 0 1-3-3zM18 8h2v11a2 2 0 0 1-2 2M8 9h6M8 13h6" />
-        </Link>
-        <Link href="/team" className="z-rail-btn" title="팀 작업실">
-          <RailIcon d="M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5zM12 15v2" />
-        </Link>
+    <nav className="z-chips" aria-label="글 분류">
+      <div className="z-chip-group">
+        <Chip f={{}} label="전체" n={c.all} />
+        <Chip f={{ scope: "domestic" }} label="국내" n={c.scope.domestic} />
+        <Chip f={{ scope: "overseas" }} label="해외" n={c.scope.overseas} />
       </div>
-
-      <nav className="z-lnb" aria-label="웹진 메뉴">
-        <Link href="/" className="z-lnb-title">
-          사례웹진
-        </Link>
-        <span className="z-lnb-sub">복합사업팀 · 시장조사 · 사례조사</span>
-        <Link href="/team" className="z-btn">
-          팀 작업실
-        </Link>
-        <div className="z-tree">
-          <Item f={{}} label="전체 글" n={c.all} />
-          <Item f={{ scope: "domestic" }} label="국내" n={c.scope.domestic} sub />
-          <Item f={{ scope: "overseas" }} label="해외" n={c.scope.overseas} sub />
-          <span className="z-tree-head">용도별</span>
-          {USES.map((u) => (
-            <Item key={u} f={{ use: u }} label={USE_LABEL[u]} n={c.use[u]} sub />
-          ))}
-          <span className="z-tree-head">유형별</span>
-          {(Object.keys(ARTICLE_TYPE_LABEL) as ArticleType[]).map((t) => (
-            <Item key={t} f={{ type: t }} label={ARTICLE_TYPE_LABEL[t]} n={c.type[t]} sub />
-          ))}
-        </div>
-      </nav>
-
-      <main className="z-main">{children}</main>
-    </div>
+      <div className="z-chip-group">
+        {(Object.keys(ARTICLE_TYPE_LABEL) as ArticleType[]).map((t) => (
+          <Chip key={t} f={{ type: t }} label={ARTICLE_TYPE_LABEL[t]} n={c.type[t]} />
+        ))}
+      </div>
+      <div className="z-chip-group">
+        {USES.map((u) => (
+          <Chip key={u} f={{ use: u }} label={USE_LABEL[u]} n={c.use[u]} />
+        ))}
+      </div>
+    </nav>
   );
 }

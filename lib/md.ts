@@ -21,5 +21,21 @@ md.use({
 });
 
 export function renderMd(src: string): string {
-  return md.parse(src, { async: false }) as string;
+  const html = md.parse(src, { async: false }) as string;
+  // 넓은 표는 감싸서 가로 스크롤 (모바일에서 화면 밖으로 넘치지 않게)
+  return html.replace(/<table>/g, '<div class="tbl"><table>').replace(/<\/table>/g, "</table></div>");
+}
+
+export type TocItem = { id: string; level: 2 | 3; text: string };
+
+/** 렌더된 본문의 h2 · h3 에 id 를 달고 목차를 뽑는다. */
+export function withToc(html: string): { html: string; toc: TocItem[] } {
+  const toc: TocItem[] = [];
+  const HEADING = new RegExp("<h([23])>([\\s\\S]*?)</h\\1>", "g");
+  const out = html.replace(HEADING, (_, lv: string, inner: string) => {
+    const id = `s-${toc.length + 1}`;
+    toc.push({ id, level: Number(lv) as 2 | 3, text: inner.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim() });
+    return `<h${lv} id="${id}">${inner}</h${lv}>`;
+  });
+  return { html: out, toc };
 }

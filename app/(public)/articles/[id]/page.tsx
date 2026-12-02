@@ -31,8 +31,8 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
   const date = (iso: string | null) => (iso ?? "").slice(0, 10).replace(/-/g, ".");
 
   return (
-    <ZineShell active={{ type: a.type }}>
-      <div className="z-title">
+    <ZineShell>
+      <div className="z-crumbbar">
         <span className="z-crumb">
           <Link href={filterHref({ type: a.type })}>{ARTICLE_TYPE_LABEL[a.type]}</Link>
           {a.scope && (
@@ -62,7 +62,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
           // eslint-disable-next-line @next/next/no-img-element
           <img src={a.cover_url} alt="" className="article-cover" />
         )}
-        <ArticleBody body={a.body_md} sources={sources} />
+        <ArticleBody body={a.body_md} sources={sources} toc />
       </article>
     </ZineShell>
   );
