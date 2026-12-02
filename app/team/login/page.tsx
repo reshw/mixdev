@@ -82,43 +82,55 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const pending = (await cookies()).get(PENDING_COOKIE)?.value;
 
   return (
-    <div className="login-wrap">
-      <div className="eyebrow">MIX Lab · 복합사업팀 사내 서비스</div>
-      <h1 style={{ marginTop: 8 }}>로그인</h1>
+    <div className="login-page">
+      <header className="gh login-bar">
+        <div className="gh-in">
+          <span className="gh-brand">
+            <span className="gh-logo">MX</span>
+            <span className="gh-name">
+              MIX Lab<small>복합개발 사례</small>
+            </span>
+          </span>
+        </div>
+      </header>
 
-      {!pending ? (
-        <form action={sendCode} className="login">
-          <h2>회사 메일로</h2>
-          <p className="muted">회사 메일 주소를 넣으면 인증번호 6자리를 보내드립니다.</p>
-          <input type="hidden" name="next" value={next} />
-          <div className="email-row">
-            <input name="email" placeholder="아이디" required autoComplete="username" autoFocus inputMode="email" />
-            <span>@{EMAIL_DOMAIN}</span>
-          </div>
-          {err && <div className="error">{err}</div>}
-          <button type="submit">인증번호 받기</button>
-        </form>
-      ) : (
-        <>
-          <form action={checkCode} className="login">
-            <h2>인증번호 입력</h2>
-            <p className="muted">
-              <b>{pending}</b> 로 보낸 6자리 번호를 넣으세요. 10분 동안 유효합니다. 메일이 안 보이면 스팸함도 확인하세요.
-            </p>
-            <input type="hidden" name="next" value={next} />
-            <input name="code" placeholder="000000" required autoComplete="one-time-code" inputMode="numeric" pattern="[0-9 ]{6,7}" maxLength={7} autoFocus className="code-input" />
-            {err && <div className="error">{err}</div>}
-            <button type="submit">로그인</button>
-          </form>
-          <form action={restart} className="login-alt">
-            <input type="hidden" name="next" value={next} />
-            <button type="submit" className="secondary">
-              다른 주소로 / 다시 받기
-            </button>
-          </form>
-        </>
-      )}
+      <main className="login-wrap">
+        <div className="eyebrow">복합사업팀 사내 서비스</div>
+        <h1>로그인</h1>
 
+        {!pending ? (
+          <form action={sendCode} className="login">
+            <p className="login-help">회사 메일로 인증번호 6자리를 보내드립니다.</p>
+            <input type="hidden" name="next" value={next} />
+            <label className="email-row">
+              <input name="email" placeholder="아이디" required autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus aria-label="회사 메일 아이디" />
+              <span>@{EMAIL_DOMAIN}</span>
+            </label>
+            {err && <div className="error" role="alert">{err}</div>}
+            <button type="submit">인증번호 받기</button>
+          </form>
+        ) : (
+          <>
+            <form action={checkCode} className="login">
+              <p className="login-help">
+                <b>{pending}</b> 로 보낸 6자리 번호를 넣으세요. 10분 동안 유효합니다. 메일이 안 보이면 스팸함도 확인하세요.
+              </p>
+              <input type="hidden" name="next" value={next} />
+              <input name="code" placeholder="000000" required autoComplete="one-time-code" inputMode="numeric" pattern="[0-9 ]{6,7}" maxLength={7} autoFocus className="code-input" aria-label="인증번호 6자리" />
+              {err && <div className="error" role="alert">{err}</div>}
+              <button type="submit">로그인</button>
+            </form>
+            <form action={restart} className="login-alt">
+              <input type="hidden" name="next" value={next} />
+              <button type="submit" className="secondary">
+                다른 주소로 / 다시 받기
+              </button>
+            </form>
+          </>
+        )}
+
+        <p className="login-foot">MIX Lab · Mixed Development Lab</p>
+      </main>
     </div>
   );
 }
