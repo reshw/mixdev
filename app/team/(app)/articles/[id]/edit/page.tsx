@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { ARTICLE_STATUS_LABEL, UserError, canEdit, getArticle, updateArticle } from "@/lib/core";
+import { cleanMarkdown } from "@/lib/mdClean";
 import { requireMember } from "@/lib/teamSession";
 import { Editor } from "./Editor";
 
@@ -17,8 +18,9 @@ async function save(_: { error?: string }, fd: FormData): Promise<{ error?: stri
       base_rev: Number(fd.get("base_rev")),
       title: str("title").trim(),
       dek: str("dek").trim(),
-      body_md: str("body_md").replace(/\r\n/g, "\n"),
-      cover_url: str("cover_url").trim() || undefined,
+      // 편집기 출력 정리: \[S-000012] 이스케이프 · 표 칸 공백 등 (각주 인용이 살아 있게)
+      body_md: cleanMarkdown(str("body_md")),
+      cover_url: str("cover_url").trim(),
       note: str("note").trim() || undefined,
     });
   } catch (e) {

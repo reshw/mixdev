@@ -379,3 +379,28 @@ button.danger:hover { border-color: var(--danger); color: var(--danger); }
 .diff-mark { display: inline-block; width: 16px; color: var(--text-meta); text-decoration: none; }
 .diff-add-c { color: #1F6B53; font-weight: 700; }
 .diff-del-c { color: #962F50; font-weight: 700; }
+
+/* 블로그 · 위키식 편집기 (MDXEditor) */
+.ed-title { border: 0 !important; border-bottom: 1px solid var(--line) !important; font-size: 27px !important; font-weight: 700; padding: 12px 0 !important; height: auto !important; border-radius: 0 !important; }
+.ed-title:focus, .ed-dek:focus { outline: 0; border-bottom-color: var(--primary) !important; }
+.ed-dek { border: 0 !important; border-bottom: 1px solid var(--line) !important; font-size: 17.5px !important; color: var(--text-sub); padding: 10px 0 !important; border-radius: 0 !important; }
+.ed-cover { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ed-cover img { height: 72px; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--line); }
+.ed-cover .btn-ghost { cursor: pointer; }
+.ed-cover button { height: 44px; }
+.ed-tip { font-size: 14px; color: var(--text-meta); margin: 0; }
+.rich-loading { border: 1px solid var(--line); min-height: 50vh; display: grid; place-items: center; color: var(--text-meta); }
+.rich { border: 1px solid var(--line); border-radius: 2px; --baseBg: var(--gray-50); font-family: var(--font); }
+.rich .rich-toolbar { position: sticky; top: 52px; z-index: 5; border-radius: 0; background: var(--gray-50); border-bottom: 1px solid var(--line); flex-wrap: wrap; gap: 2px; padding: 4px 6px; }
+.rich .rich-toolbar button, .rich .rich-toolbar [role="combobox"] { min-height: 36px; min-width: 36px; }
+.rich .rich-body { min-height: 60vh; padding: 8px 22px 40px; font-family: var(--font); max-width: none; }
+.rich .rich-body img { max-width: 100%; height: auto; }
+.rich .rich-body table { border-collapse: collapse; font-size: 15px; }
+.rich .rich-body th, .rich .rich-body td { border: 1px solid var(--line); padding: 6px 10px; }
+.rich .rich-body th { background: var(--navy-50); }
+.rich .cm-editor { font-size: 14.5px; }
+@media (max-width: 760px) {
+  .rich .rich-toolbar { top: 82px; overflow-x: auto; flex-wrap: nowrap; }
+  .rich .rich-body { padding: 4px 12px 32px; min-height: 55vh; }
+  .ed-title { font-size: 23px !important; }
+}

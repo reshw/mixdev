@@ -1,7 +1,13 @@
 "use client";
-// 웹 편집기 (1단계): 마크다운 + 실시간 미리보기. 다음 단계에서 블로그식(WYSIWYG · 이미지) 편집기로 바꾼다.
-import { useActionState, useMemo, useState } from "react";
-import { renderMd } from "@/lib/md";
+// 글 편집 화면 — 블로그 · 위키식 편집기(보이는 그대로) + 제목 · 부제 · 표지. 저장은 마크다운.
+import dynamic from "next/dynamic";
+import { useActionState, useState } from "react";
+import { uploadImage } from "@/lib/upload";
+
+const RichEditor = dynamic(() => import("@/components/RichEditor"), {
+  ssr: false,
+  loading: () => <div className="rich-loading">편집기를 불러오는 중…</div>,
+});
 
 type Init = { id: number; rev: number; title: string; dek: string; cover_url: string; body_md: string; isEditor: boolean; status: string };
 type State = { error?: string };
@@ -9,44 +15,54 @@ type State = { error?: string };
 export function Editor({ init, action }: { init: Init; action: (s: State, fd: FormData) => Promise<State> }) {
   const [state, run, pending] = useActionState(action, {});
   const [body, setBody] = useState(init.body_md);
-  const [tab, setTab] = useState<"write" | "preview">("write");
-  const html = useMemo(() => renderMd(body.replace(/\[(S-\d{6})\]/g, "<sup>[$1]</sup>")), [body]);
-  const dirty = body !== init.body_md;
+  const [cover, setCover] = useState(init.cover_url);
+  const [coverBusy, setCoverBusy] = useState(false);
+  const dirty = body.trim() !== init.body_md.trim();
+
+  async function pickCover(f: File | undefined) {
+    if (!f) return;
+    setCoverBusy(true);
+    try {
+      setCover(await uploadImage(f));
+    } catch {
+      /* uploadImage 가 알림을 띄운다 */
+    } finally {
+      setCoverBusy(false);
+    }
+  }
 
   return (
     <form action={run} className="ed">
       <input type="hidden" name="id" value={init.id} />
       <input type="hidden" name="base_rev" value={init.rev} />
+      <input type="hidden" name="body_md" value={body} />
+      <input type="hidden" name="cover_url" value={cover} />
 
-      <div className="ed-meta">
-        <label>
-          <span>제목</span>
-          <input name="title" defaultValue={init.title} required />
+      <input name="title" defaultValue={init.title} required className="ed-title" placeholder="제목" aria-label="제목" />
+      <input name="dek" defaultValue={init.dek} className="ed-dek" placeholder="부제 — 한두 문장 요약" aria-label="부제" />
+
+      <div className="ed-cover">
+        {cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={cover} alt="표지" />
+        ) : (
+          <span className="muted">표지 이미지 없음</span>
+        )}
+        <label className="btn-ghost">
+          {coverBusy ? "올리는 중…" : cover ? "표지 바꾸기" : "표지 올리기"}
+          <input type="file" accept="image/*" hidden onChange={(e) => pickCover(e.target.files?.[0])} />
         </label>
-        <label>
-          <span>부제</span>
-          <input name="dek" defaultValue={init.dek} placeholder="한두 문장 요약" />
-        </label>
-        <label>
-          <span>표지 이미지 주소</span>
-          <input name="cover_url" defaultValue={init.cover_url} placeholder="https://…" inputMode="url" />
-        </label>
+        {cover && (
+          <button type="button" className="secondary" onClick={() => setCover("")}>
+            표지 빼기
+          </button>
+        )}
       </div>
 
-      <div className="ed-tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === "write"} className={tab === "write" ? "on" : ""} onClick={() => setTab("write")}>
-          쓰기
-        </button>
-        <button type="button" role="tab" aria-selected={tab === "preview"} className={tab === "preview" ? "on" : ""} onClick={() => setTab("preview")}>
-          미리보기
-        </button>
-        <span className="ed-hint">## 소제목 · **굵게** · - 목록 · | 표 | · 근거는 [S-000012]</span>
-      </div>
-
-      <div className={`ed-panes show-${tab}`}>
-        <textarea name="body_md" value={body} onChange={(e) => setBody(e.target.value)} spellCheck={false} aria-label="본문 (마크다운)" />
-        <div className="ed-preview prose article-prose" dangerouslySetInnerHTML={{ __html: html }} />
-      </div>
+      <RichEditor markdown={init.body_md} diffMarkdown={init.body_md} onChange={setBody} />
+      <p className="ed-tip">
+        소제목은 <b>문단 형식</b>에서, 이미지는 <b>이미지 넣기</b>나 붙여넣기로. 근거 자료는 본문에 <code>[S-000012]</code> 처럼 적으면 웹진에서 각주가 됩니다. 오른쪽 위 전환 버튼으로 마크다운 원문 · 바뀐 곳을 볼 수 있습니다.
+      </p>
 
       <div className="ed-foot">
         <label className="ed-note">

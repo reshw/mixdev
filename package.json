@@ -9,6 +9,7 @@
     "member:add": "node scripts/member-add.mjs"
   },
   "dependencies": {
+    "@mdxeditor/editor": "^4.5.0",
     "@modelcontextprotocol/server": "^2.4.0",
     "@supabase/supabase-js": "^2.120.0",
     "marked": "^18.4.0",
