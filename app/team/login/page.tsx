@@ -7,8 +7,9 @@ import { SESSION_COOKIE, SESSION_DAYS, signSession } from "@/lib/session";
 // 인증번호를 기다리는 메일 주소 — URL 에 싣지 않고 짧은 쿠키에 둔다
 const PENDING_COOKIE = "mx_login_email";
 
+// 로그인 뒤 돌아갈 곳: 이 사이트 안의 경로만 (외부 주소 · 로그인 화면 제외)
 function safeNext(next: string) {
-  return next.startsWith("/team") && !next.startsWith("//") ? next : "/team";
+  return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") && !next.startsWith("/team/log") ? next : "/";
 }
 
 function back(next: string, msg?: string): never {
@@ -33,7 +34,7 @@ async function setSession(value: string) {
 
 async function sendCode(formData: FormData) {
   "use server";
-  const next = safeNext(String(formData.get("next") ?? "/team"));
+  const next = safeNext(String(formData.get("next") ?? "/"));
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
   let email: string;
   try {
@@ -53,7 +54,7 @@ async function sendCode(formData: FormData) {
 
 async function checkCode(formData: FormData) {
   "use server";
-  const next = safeNext(String(formData.get("next") ?? "/team"));
+  const next = safeNext(String(formData.get("next") ?? "/"));
   const jar = await cookies();
   const email = jar.get(PENDING_COOKIE)?.value;
   if (!email) back(next, "인증번호를 다시 받으세요.");
@@ -71,18 +72,18 @@ async function checkCode(formData: FormData) {
 async function restart(formData: FormData) {
   "use server";
   (await cookies()).delete({ name: PENDING_COOKIE, path: "/team/login" });
-  back(safeNext(String(formData.get("next") ?? "/team")));
+  back(safeNext(String(formData.get("next") ?? "/")));
 }
 
 
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; err?: string }> }) {
-  const { next = "/team", err } = await searchParams;
+  const { next = "/", err } = await searchParams;
   const pending = (await cookies()).get(PENDING_COOKIE)?.value;
 
   return (
     <div className="login-wrap">
-      <div className="eyebrow">MIX Lab 팀 작업실</div>
+      <div className="eyebrow">MIX Lab · 복합사업팀 사내 서비스</div>
       <h1 style={{ marginTop: 8 }}>로그인</h1>
 
       {!pending ? (

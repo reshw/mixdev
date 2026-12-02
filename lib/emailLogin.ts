@@ -5,6 +5,7 @@ import nodemailer from "nodemailer";
 import { db } from "./db";
 import { hashToken, type Member } from "./auth";
 import { UserError } from "./core";
+import { loginCodeEmail } from "./loginCodeEmail";
 
 export const EMAIL_DOMAIN = (process.env.LOGIN_EMAIL_DOMAIN ?? "wm.co.kr").toLowerCase();
 const CODE_MINUTES = 10;
@@ -46,15 +47,11 @@ export async function requestLoginCode(input: string, ip: string | null): Promis
     .insert({ email, code_hash: codeHash(email, code), expires_at: new Date(Date.now() + CODE_MINUTES * 60_000).toISOString(), ip });
   if (ins.error) throw new Error(ins.error.message);
 
-  await sendMail(
-    email,
-    `[MIX Lab] 로그인 인증번호 ${code}`,
-    `MIX Lab 팀 작업실 로그인 인증번호입니다.\n\n${code}\n\n${CODE_MINUTES}분 안에 입력하세요. 본인이 요청하지 않았다면 이 메일은 무시하면 됩니다.`,
-  );
+  await sendMail(email, loginCodeEmail({ code, email, minutes: CODE_MINUTES }));
   return email;
 }
 
-/** 번호가 맞으면 멤버를 돌려준다(처음 온 사람은 contributor 로 만든다). */
+/** 번호가 맞으면 멤버를 돌려준다(처음 온 사람은 열람자(viewer)로 만든다 — 쓰기 권한은 구성원 관리에서). */
 export async function verifyLoginCode(input: string, code: string): Promise<Member> {
   const email = normalizeEmail(input);
   const clean = code.replace(/\D/g, "");
@@ -83,10 +80,10 @@ export async function verifyLoginCode(input: string, code: string): Promise<Memb
     if (found.disabled_at) throw new UserError("비활성화된 계정입니다. 관리자에게 문의하세요.");
     return { id: found.id, name: found.name, email: found.email, role: found.role };
   }
-  // 처음 로그인: 이름은 메일 앞부분으로 두고, 커넥터 토큰은 /team/connect 에서 직접 발급
+  // 처음 로그인: 열람자로 등록. 이름은 메일 앞부분, 커넥터 토큰은 /team/connect 에서 직접 발급
   const created = await db()
     .from("members")
-    .insert({ name: email.split("@")[0], email, role: "contributor", token_hash: hashToken("unissued_" + randomBytes(24).toString("base64url")) })
+    .insert({ name: email.split("@")[0], email, role: "viewer", token_hash: hashToken("unissued_" + randomBytes(24).toString("base64url")) })
     .select("id,name,email,role")
     .single();
   if (created.error) throw new Error(created.error.message);
@@ -102,7 +99,7 @@ export async function reissueToken(memberId: string): Promise<string> {
   return token;
 }
 
-async function sendMail(to: string, subject: string, text: string) {
+async function sendMail(to: string, { subject, text, html }: { subject: string; text: string; html: string }) {
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
   if (!user || !pass) {
@@ -118,5 +115,5 @@ async function sendMail(to: string, subject: string, text: string) {
     secure: Number(process.env.SMTP_PORT ?? 465) === 465,
     auth: { user, pass },
   });
-  await t.sendMail({ from: `"MIX Lab" <${process.env.SMTP_FROM ?? user}>`, to, subject, text });
+  await t.sendMail({ from: `"MIX Lab" <${process.env.SMTP_FROM ?? user}>`, to, subject, text, html });
 }

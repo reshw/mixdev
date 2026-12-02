@@ -5,6 +5,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.PUBLIC_SITE_URL ?? "https://mixdev.vercel.app"),
   title: { default: "사례웹진 — 복합사업팀", template: "%s · 사례웹진" },
   description: "복합개발 시장조사와 국내외 사례조사를 정리하는 리서치 웹진",
+  // 사내 전용
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

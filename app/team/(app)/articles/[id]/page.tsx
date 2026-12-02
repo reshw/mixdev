@@ -93,7 +93,7 @@ export default async function TeamArticle({
           </p>
           {a.status === "published" && (
             <p>
-              <Link href={`/articles/${a.id}`}>공개 페이지 보기 ↗</Link>
+              <Link href={`/articles/${a.id}`}>웹진에서 보기 ↗</Link>
             </p>
           )}
           {err && <div className="error">{err}</div>}

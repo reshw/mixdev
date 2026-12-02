@@ -241,3 +241,10 @@ button:hover { background: var(--primary-hover); }
 button.secondary { background: var(--bg); color: var(--gray-700); border-color: var(--line); font-weight: 500; }
 button.secondary:hover { border-color: var(--primary); color: var(--primary); background: var(--bg); }
 .error { color: var(--danger); font-size: 13.5px; }
+.member-add { display: grid; gap: 10px; max-width: 460px; }
+select { font: inherit; padding: 9px 12px; border-radius: 2px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+table.members { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.members th, table.members td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.members input { width: 100%; padding: 6px 8px; }
+table.members select, table.members button { padding: 6px 10px; }
+button.danger:hover { border-color: var(--danger); color: var(--danger); }
