@@ -315,9 +315,25 @@ export const ARTICLE_STATUS_LABEL: Record<ArticleStatus, string> = {
   published: "발행",
 };
 
+// 스타일가이드 03 · 용도 분류 (차트 / 태그). 순서 고정: 주거 → 지원·주차
+export const USES = ["res", "off", "ret", "htl", "civ", "sup"] as const;
+export type Use = (typeof USES)[number];
+export const USE_LABEL: Record<Use, string> = {
+  res: "주거",
+  off: "오피스",
+  ret: "리테일",
+  htl: "호텔·숙박",
+  civ: "문화·공공",
+  sup: "지원·주차",
+};
+export type Scope = "domestic" | "overseas";
+export const SCOPE_LABEL: Record<Scope, string> = { domestic: "국내", overseas: "해외" };
+
 export type Article = {
   id: number;
   type: ArticleType;
+  uses: Use[];
+  scope: Scope | null;
   title: string;
   dek: string | null;
   cover_url: string | null;
@@ -355,7 +371,17 @@ function checkCover(url?: string) {
 export async function draftArticle(
   m: Member,
   via: string | null,
-  input: { type: ArticleType; title: string; dek?: string; body_md: string; codes?: string[]; source_codes?: string[]; cover_url?: string },
+  input: {
+    type: ArticleType;
+    title: string;
+    dek?: string;
+    body_md: string;
+    codes?: string[];
+    source_codes?: string[];
+    cover_url?: string;
+    uses?: Use[];
+    scope?: Scope;
+  },
 ) {
   requireWriter(m);
   checkCover(input.cover_url);
@@ -370,6 +396,8 @@ export async function draftArticle(
         dek: input.dek ?? null,
         body_md: input.body_md,
         cover_url: input.cover_url ?? null,
+        uses: sortUses(input.uses ?? []),
+        scope: input.scope ?? null,
         place_codes: codes,
         source_ids: sourceIds,
         authors: [m.id],
@@ -386,11 +414,46 @@ export async function getArticle(id: number): Promise<Article | null> {
   return check(await db().from("articles").select("*").eq("id", id).maybeSingle()) as Article | null;
 }
 
+function sortUses(u: Use[]): Use[] {
+  return USES.filter((x) => u.includes(x));
+}
+
 export async function listArticles(opts: { status?: ArticleStatus[]; type?: ArticleType; limit?: number } = {}) {
   let q = db().from("articles").select("*").order("updated_at", { ascending: false }).limit(opts.limit ?? 50);
   if (opts.status?.length) q = q.in("status", opts.status);
   if (opts.type) q = q.eq("type", opts.type);
   return check(await q) as Article[];
+}
+
+export type PublicFilter = { type?: ArticleType; scope?: Scope; use?: Use; q?: string };
+
+/** 공개 웹진 목록 (발행된 글만, 발행일 최신순, 페이지 단위) */
+export async function listPublished(f: PublicFilter, page = 1, perPage = 20) {
+  let q = db()
+    .from("articles")
+    .select("id,type,uses,scope,title,dek,cover_url,body_md,published_at,updated_at", { count: "exact" })
+    .eq("status", "published")
+    .order("published_at", { ascending: false })
+    .range((page - 1) * perPage, page * perPage - 1);
+  if (f.type) q = q.eq("type", f.type);
+  if (f.scope) q = q.eq("scope", f.scope);
+  if (f.use) q = q.contains("uses", [f.use]);
+  if (f.q) q = q.ilike("title", `%${f.q.replace(/[%_,()]/g, "")}%`);
+  const res = await q;
+  if (res.error) throw new Error(res.error.message);
+  return { rows: (res.data ?? []) as unknown as Article[], total: res.count ?? 0 };
+}
+
+/** 왼쪽 메뉴 숫자 */
+export async function publishedCounts() {
+  const rows = check(await db().from("articles").select("type,scope,uses").eq("status", "published")) as Pick<Article, "type" | "scope" | "uses">[];
+  const c = { all: rows.length, scope: {} as Record<string, number>, type: {} as Record<string, number>, use: {} as Record<string, number> };
+  for (const r of rows) {
+    c.type[r.type] = (c.type[r.type] ?? 0) + 1;
+    if (r.scope) c.scope[r.scope] = (c.scope[r.scope] ?? 0) + 1;
+    for (const u of r.uses) c.use[u] = (c.use[u] ?? 0) + 1;
+  }
+  return c;
 }
 
 export async function updateArticle(
@@ -405,6 +468,8 @@ export async function updateArticle(
     cover_url?: string;
     codes?: string[];
     source_codes?: string[];
+    uses?: Use[];
+    scope?: Scope;
     note?: string;
   },
 ) {
@@ -430,6 +495,8 @@ export async function updateArticle(
     p_editor: m.id,
     p_via: via,
     p_note: input.note ?? null,
+    p_uses: input.uses ? sortUses(input.uses) : null,
+    p_scope: input.scope ?? null,
   });
   if (res.error) {
     const msg = res.error.message;

@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.PUBLIC_SITE_URL ?? "https://mixdev.vercel.app"),
-  title: { default: "MIX Lab — 복합사업팀 리서치 웹진", template: "%s · MIX Lab" },
+  title: { default: "사례웹진 — 복합사업팀", template: "%s · 사례웹진" },
   description: "복합개발 시장조사와 국내외 사례조사를 정리하는 리서치 웹진",
 };
 

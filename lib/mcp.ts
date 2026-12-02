@@ -24,6 +24,11 @@ import {
   updateArticle,
   type ArticleStatus,
   type ArticleType,
+  USES,
+  USE_LABEL,
+  SCOPE_LABEL,
+  type Use,
+  type Scope,
 } from "./core";
 
 const SITE = process.env.PUBLIC_SITE_URL ?? "https://mixdev.vercel.app";
@@ -236,6 +241,11 @@ export function buildMcpHandler({ member, via }: Ctx) {
 
       // ───────── 웹진 글 ─────────
       const typeEnum = z.enum(["market", "case", "field", "brief"]);
+      const usesField = z
+        .array(z.enum(USES))
+        .optional()
+        .describe("용도 태그 — res=주거, off=오피스, ret=리테일, htl=호텔·숙박, civ=문화·공공, sup=지원·주차. 글이 다루는 시설 용도를 모두 고른다");
+      const scopeField = z.enum(["domestic", "overseas"]).optional().describe("domestic=국내, overseas=해외 (사례조사는 꼭 넣는다)");
 
       server.registerTool(
         "list_articles",
@@ -270,6 +280,7 @@ export function buildMcpHandler({ member, via }: Ctx) {
           return [
             `#${a.id} [${ARTICLE_STATUS_LABEL[a.status]}] [${ARTICLE_TYPE_LABEL[a.type]}] rev ${a.rev}`,
             `제목: ${a.title}`,
+            `용도: ${a.uses.map((u) => USE_LABEL[u]).join(", ") || "(없음)"}${a.scope ? ` · ${SCOPE_LABEL[a.scope]}` : ""}`,
             a.dek ? `부제: ${a.dek}` : "",
             a.place_codes.length ? `현장: ${a.place_codes.join(", ")}` : "",
             a.status === "published" ? `공개 주소: ${SITE}/articles/${a.id}` : `작업실: ${SITE}/team/articles/${a.id}`,
@@ -295,10 +306,12 @@ export function buildMcpHandler({ member, via }: Ctx) {
             codes: z.array(z.string()).optional().describe("관련 현장 코드"),
             source_codes: z.array(z.string()).optional().describe("본문에 안 넣었지만 참고한 자료 코드"),
             cover_url: z.string().optional().describe("표지 이미지 https 주소 (선택)"),
+            uses: usesField,
+            scope: scopeField,
           }),
         },
         wrap(async (input) => {
-          const a = await draftArticle(member, via, { ...input, type: input.type as ArticleType });
+          const a = await draftArticle(member, via, { ...input, type: input.type as ArticleType, uses: input.uses as Use[] | undefined, scope: input.scope as Scope | undefined });
           return `초안 #${a.id} 를 만들었습니다 (rev ${a.rev}).\n작업실: ${SITE}/team/articles/${a.id}\n다 되면 submit_for_review 로 검토를 요청하세요.`;
         }),
       );
@@ -318,11 +331,13 @@ export function buildMcpHandler({ member, via }: Ctx) {
             codes: z.array(z.string()).optional(),
             source_codes: z.array(z.string()).optional(),
             cover_url: z.string().optional(),
+            uses: usesField,
+            scope: scopeField,
             note: z.string().optional().describe("무엇을 고쳤는지 한 줄"),
           }),
         },
         wrap(async (input) => {
-          const a = await updateArticle(member, via, input);
+          const a = await updateArticle(member, via, { ...input, uses: input.uses as Use[] | undefined, scope: input.scope as Scope | undefined });
           return `#${a.id} 를 고쳤습니다 (rev ${a.rev}).\n작업실: ${SITE}/team/articles/${a.id}`;
         }),
       );
