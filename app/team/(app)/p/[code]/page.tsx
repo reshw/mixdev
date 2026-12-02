@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { KIND_LABEL, UserError, getPlace } from "@/lib/core";
+import { KIND_LABEL, UserError, getPlace, sectionView, type WikiBlock } from "@/lib/core";
+import { requireMember } from "@/lib/teamSession";
 import { renderMd } from "@/lib/md";
 
 export const dynamic = "force-dynamic";
 
 export default async function PlacePage({ params }: { params: Promise<{ code: string }> }) {
+  const me = await requireMember();
+  const canWrite = me.role !== "viewer";
   const { code } = await params;
   let data;
   try {
@@ -16,31 +19,10 @@ export default async function PlacePage({ params }: { params: Promise<{ code: st
   }
   const { place, wiki, sources, names, sections } = data;
   const srcById = new Map(sources.map((s) => [s.id, s]));
-
-  return (
-    <>
-      <div style={{ marginTop: 32 }}>
-        <span className={`chip ${place.kind}`}>{KIND_LABEL[place.kind]}</span> <span className="code muted">{place.code}</span>
-      </div>
-      <h1>{place.name}</h1>
-      <p className="muted">
-        {[place.address, place.region, place.use_type].filter(Boolean).join(" · ")}
-        {place.aliases.length > 0 && <> · 별칭 {place.aliases.join(", ")}</>}
-      </p>
-      {place.description && <p>{place.description}</p>}
-
-      <div className="two-col">
-        <article>
-          {sections.map((sec) => {
-            const blocks = wiki.filter((b) => b.section === sec);
-            return (
-              <section key={sec} id={sec} className="section">
-                <h2>{sec}</h2>
-                {blocks.length === 0 && <div className="empty-sec">비어 있음</div>}
-                {blocks.map((b) => (
+  const renderBlock = (b: WikiBlock) => (
                   <div key={b.id} className="block">
                     <div className="block-meta">
-                      rev {b.rev} · {names.get(b.author_id ?? "") ?? "?"} · {b.created_at.slice(0, 10)}
+                      {b.op === "replace" && <b className="op-replace">고쳐씀 </b>}rev {b.rev} · {names.get(b.author_id ?? "") ?? "?"} · {b.created_at.slice(0, 10)}
                       {b.via && <> · {b.via}</>}
                       {b.source_ids.length > 0 && (
                         <>
@@ -59,7 +41,42 @@ export default async function PlacePage({ params }: { params: Promise<{ code: st
                     </div>
                     <div className="prose" dangerouslySetInnerHTML={{ __html: renderMd(b.body_md) }} />
                   </div>
-                ))}
+                
+  );
+
+  return (
+    <>
+      <div style={{ marginTop: 32 }}>
+        <span className={`chip ${place.kind}`}>{KIND_LABEL[place.kind]}</span> <span className="code muted">{place.code}</span>
+      </div>
+      <h1>{place.name}</h1>
+      <p className="muted">
+        {[place.address, place.region, place.use_type].filter(Boolean).join(" · ")}
+        {place.aliases.length > 0 && <> · 별칭 {place.aliases.join(", ")}</>}
+      </p>
+      {place.description && <p>{place.description}</p>}
+
+      <div className="two-col">
+        <article>
+          {sections.map((sec) => {
+            const view = sectionView(wiki.filter((b) => b.section === sec));
+            return (
+              <section key={sec} id={sec} className="section">
+                <h2>{sec}</h2>
+                {canWrite && (
+                  <div className="sec-actions">
+                    <Link href={`/team/p/${place.code}/edit?section=${encodeURIComponent(sec)}&mode=append`}>+ 이어쓰기</Link>
+                    {view.current.length > 0 && <Link href={`/team/p/${place.code}/edit?section=${encodeURIComponent(sec)}&mode=replace`}>고쳐쓰기</Link>}
+                  </div>
+                )}
+                {view.current.length === 0 && <div className="empty-sec">비어 있음</div>}
+                {view.current.map(renderBlock)}
+                {view.history.length > 0 && (
+                  <details className="sec-history">
+                    <summary>이전 기록 {view.history.length}개 (고쳐쓰기로 대체됨)</summary>
+                    {view.history.map(renderBlock)}
+                  </details>
+                )}
               </section>
             );
           })}
@@ -106,7 +123,7 @@ export default async function PlacePage({ params }: { params: Promise<{ code: st
           <nav className="toc">
             <div className="eyebrow">목차</div>
             {sections.map((sec) => {
-              const n = wiki.filter((b) => b.section === sec).length;
+              const n = sectionView(wiki.filter((b) => b.section === sec)).current.length;
               return (
                 <a key={sec} href={`#${encodeURIComponent(sec)}`} className={n ? "" : "empty"}>
                   {sec} {n > 0 && <span className="muted">({n})</span>}

@@ -30,6 +30,8 @@ import {
   type Use,
   type Scope,
   listArticleNotes,
+  reviseWikiSection,
+  sectionView,
   memberNames,
   NOTE_LABEL,
 } from "./core";
@@ -223,6 +225,27 @@ export function buildMcpHandler({ member, via }: Ctx) {
           return r.duplicate
             ? `이미 있던 자료 ${r.source.code} (${r.source.title}) 에 ${r.codes.join(", ")} 를 연결했습니다.`
             : `저장했습니다: ${r.source.code} → ${r.codes.join(", ")}\n위키에 정리하려면 append_wiki 에 source_codes=["${r.source.code}"] 로 인용하세요.`;
+        }),
+      );
+
+      server.registerTool(
+        "revise_wiki_section",
+        {
+          title: "위키 섹션 고쳐쓰기",
+          description:
+            "위키 한 섹션 전체를 정리된 새 본문으로 바꾼다(블록이 쌓여 지저분해졌을 때, 틀린 내용을 고칠 때). 이전 블록은 지우지 않고 이력으로 남는다. 먼저 get_place 로 그 섹션의 현재 내용과 '섹션 rev' 를 확인하고, 남이 쓴 내용은 살려서 합친 본문을 base_rev 와 함께 보낸다. 그 사이 남이 고쳤으면 거절된다. 새 사실을 덧붙이기만 할 때는 append_wiki 를 쓴다.",
+          inputSchema: z.object({
+            code: z.string().describe("예: C26-001"),
+            section: z.string(),
+            body_md: z.string().min(5).describe("섹션 전체 새 본문(마크다운). 근거는 S-000012 형식으로 본문에 남긴다"),
+            base_rev: z.number().int().describe("get_place 에서 본 그 섹션의 '섹션 rev' (비어 있던 섹션이면 0)"),
+            source_codes: z.array(z.string()).optional(),
+          }),
+        },
+        wrap(async (input) => {
+          const r = await reviseWikiSection(member, via, input);
+          return `${r.place.code} ${r.place.name} › ${input.section} 섹션을 고쳐 썼습니다 (rev ${r.block.rev}).
+웹: ${SITE}/team/p/${r.place.code}#${encodeURIComponent(input.section)}`;
         }),
       );
 

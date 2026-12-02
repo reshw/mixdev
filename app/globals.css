@@ -404,3 +404,12 @@ button.danger:hover { border-color: var(--danger); color: var(--danger); }
   .rich .rich-body { padding: 4px 12px 32px; min-height: 55vh; }
   .ed-title { font-size: 23px !important; }
 }
+
+/* 위키 섹션: 이어쓰기 · 고쳐쓰기 · 이전 기록 */
+.sec-actions { display: flex; gap: 8px; margin: -4px 0 8px; }
+.sec-actions a { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 2px; font-size: 14px; color: var(--gray-700); text-decoration: none; }
+.sec-actions a:hover { border-color: var(--primary); color: var(--primary); }
+.sec-history { margin: 8px 0 4px; border-top: 1px dashed var(--line); padding-top: 6px; }
+.sec-history summary { cursor: pointer; font-size: 14px; color: var(--text-meta); }
+.sec-history .block { opacity: .75; }
+.op-replace { color: var(--primary); font-weight: 700; }

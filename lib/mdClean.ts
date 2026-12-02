@@ -11,6 +11,7 @@ export function cleanMarkdown(md: string): string {
     if (inFence) return line;
     let l = line
       .replace(/\\\[(S-\d{6})\\?\]/g, "[$1]") // 근거 인용
+      .replace(/\\\[([^\]\n]*?)\\?\](?![(\[:])/g, "[$1]") // [테스트] 같은 대괄호 글자 (링크가 아닐 때)
       .replace(/\\([=&])/g, "$1") // = & 는 이스케이프 불필요
       .replace(/(^|\s)\\~(?=\s|$)/g, "$1~") // 띄어 쓴 물결(6층 ~ 49층)은 취소선이 안 되므로 그대로
       .replace(/&#x20;/g, " ");

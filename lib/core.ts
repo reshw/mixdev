@@ -60,6 +60,7 @@ export type WikiBlock = {
   section: string;
   body_md: string;
   source_ids: number[];
+  op: "append" | "replace";
   rev: number;
   author_id: string | null;
   via: string | null;
@@ -265,20 +266,7 @@ export async function appendWiki(
   if (!sections.includes(input.section) && input.section !== "기타")
     throw new UserError(`${KIND_LABEL[place.kind]} 위키 섹션은 다음 중 하나입니다: ${sections.join(", ")}, 기타`);
 
-  let sourceIds: number[] = [];
-  const sCodes = [...new Set((input.source_codes ?? []).map((s) => s.trim().toUpperCase()))];
-  if (sCodes.length) {
-    const rows = check(await db().from("sources").select("id,code").in("code", sCodes)) as { id: number; code: string }[];
-    const missing = sCodes.filter((c) => !rows.some((r) => r.code === c));
-    if (missing.length) throw new UserError(`없는 자료 코드: ${missing.join(", ")}. add_source 로 먼저 넣으세요.`);
-    sourceIds = rows.map((r) => r.id);
-    // 인용한 자료가 이 현장에 아직 안 묶여 있으면 자동 연결
-    check(
-      await db()
-        .from("source_links")
-        .upsert(sourceIds.map((id) => ({ source_id: id, place_code: place.code, linked_by: m.id })), { ignoreDuplicates: true }),
-    );
-  }
+  const { sourceIds, sCodes } = await linkWikiSources(m, place.code, input.source_codes, input.body_md);
   const block = check(
     await db().rpc("append_wiki", {
       p_code: place.code,
@@ -290,6 +278,68 @@ export async function appendWiki(
     }),
   ) as WikiBlock;
   await audit(m, via, "append_wiki", { code: place.code, section: input.section, source_codes: sCodes }, { rev: block.rev });
+  return { block, place };
+}
+
+/** 위키 블록에 단 자료 코드(명시 + 본문 속 S-000012) 확인 · 현장에 자동 연결 */
+async function linkWikiSources(m: Member, placeCode: string, codes: string[] | undefined, body: string) {
+  const sCodes = [...new Set([...(codes ?? []), ...(body.match(/S-\d{6}/g) ?? [])].map((s) => s.trim().toUpperCase()))];
+  let sourceIds: number[] = [];
+  if (sCodes.length) {
+    const rows = check(await db().from("sources").select("id,code").in("code", sCodes)) as { id: number; code: string }[];
+    const missing = sCodes.filter((c) => !rows.some((r) => r.code === c));
+    if (missing.length) throw new UserError(`없는 자료 코드: ${missing.join(", ")}. add_source 로 먼저 넣으세요.`);
+    sourceIds = rows.map((r) => r.id);
+    // 인용한 자료가 이 현장에 아직 안 묶여 있으면 자동 연결
+    check(
+      await db()
+        .from("source_links")
+        .upsert(sourceIds.map((id) => ({ source_id: id, place_code: placeCode, linked_by: m.id })), { ignoreDuplicates: true }),
+    );
+  }
+  return { sourceIds, sCodes };
+}
+
+/** 섹션의 현재 본문 = 마지막 고쳐쓰기(replace) 블록부터 그 뒤 이어쓰기까지. 앞의 블록은 이력. */
+export function sectionView(blocks: WikiBlock[]) {
+  const sorted = [...blocks].sort((a, b) => a.rev - b.rev);
+  let start = 0;
+  sorted.forEach((b, i) => {
+    if (b.op === "replace") start = i;
+  });
+  return { current: sorted.slice(start), history: sorted.slice(0, start), latestRev: sorted.at(-1)?.rev ?? 0 };
+}
+
+/** 위키 섹션 고쳐쓰기 — 섹션 전체를 새 본문으로. base_rev 는 그 섹션의 최신 블록 rev (비어 있으면 0). */
+export async function reviseWikiSection(
+  m: Member,
+  via: string | null,
+  input: { code: string; section: string; body_md: string; base_rev: number; source_codes?: string[] },
+) {
+  requireWriter(m);
+  const place = await getPlaceRow(input.code);
+  if (!place) throw new UserError(`현장 코드 ${input.code} 를 찾을 수 없습니다.`);
+  const sections = SECTIONS[place.kind];
+  if (!sections.includes(input.section) && input.section !== "기타")
+    throw new UserError(`${KIND_LABEL[place.kind]} 위키 섹션은 다음 중 하나입니다: ${sections.join(", ")}, 기타`);
+  if (!input.body_md.trim()) throw new UserError("본문이 비었습니다.");
+  const { sourceIds, sCodes } = await linkWikiSources(m, place.code, input.source_codes, input.body_md);
+  const res = await db().rpc("revise_wiki", {
+    p_code: place.code,
+    p_section: input.section,
+    p_body: input.body_md,
+    p_source_ids: sourceIds,
+    p_author: m.id,
+    p_via: via,
+    p_base_rev: input.base_rev,
+  });
+  if (res.error) {
+    const c = /SECTION_CONFLICT:(\d+)/.exec(res.error.message);
+    if (c) throw new UserError(`그 사이 다른 사람이 '${input.section}' 섹션을 고쳤습니다 (최신 rev ${c[1]}). 최신 내용을 다시 불러와 합친 뒤 base_rev=${c[1]} 로 보내세요.`);
+    throw new Error(res.error.message);
+  }
+  const block = res.data as WikiBlock;
+  await audit(m, via, "revise_wiki_section", { code: place.code, section: input.section, source_codes: sCodes }, { rev: block.rev });
   return { block, place };
 }
 
