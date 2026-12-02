@@ -29,6 +29,9 @@ import {
   SCOPE_LABEL,
   type Use,
   type Scope,
+  listArticleNotes,
+  memberNames,
+  NOTE_LABEL,
 } from "./core";
 import { CASE_OUTLINE, CASE_CHECKLIST, guideText } from "./guides";
 
@@ -285,7 +288,12 @@ export function buildMcpHandler({ member, via }: Ctx) {
         wrap(async ({ id }) => {
           const a = await getArticle(id);
           if (!a) throw new UserError(`글 #${id} 이 없습니다.`);
-          const srcs = await sourcesByIds(a.source_ids);
+          const [srcs, notes] = await Promise.all([sourcesByIds(a.source_ids), listArticleNotes(a.id)]);
+          const nn = await memberNames(notes.map((n) => n.author_id));
+          const log = notes
+            .slice(-10)
+            .map((n) => `- ${n.created_at.slice(0, 16).replace("T", " ")} ${NOTE_LABEL[n.kind]} (${nn.get(n.author_id ?? "") ?? "?"})${n.body ? `: ${n.body}` : ""}`)
+            .join("\n");
           return [
             `#${a.id} [${ARTICLE_STATUS_LABEL[a.status]}] [${ARTICLE_TYPE_LABEL[a.type]}] rev ${a.rev}`,
             `제목: ${a.title}`,
@@ -295,6 +303,7 @@ export function buildMcpHandler({ member, via }: Ctx) {
             a.status === "published" ? `웹진 주소: ${SITE}/articles/${a.id}` : `작업실: ${SITE}/team/articles/${a.id}`,
             "\n---\n" + a.body_md,
             `\n---\n인용 자료: ${srcs.map((s) => `${s.code} ${s.title}`).join(" / ") || "(없음)"}`,
+            log ? `\n---\n검토 기록 (최근 10개 — 에디터의 '수정 요청' 메모가 있으면 그것부터 반영한다):\n${log}` : "",
           ]
             .filter(Boolean)
             .join("\n");
@@ -363,7 +372,7 @@ export function buildMcpHandler({ member, via }: Ctx) {
         {
           title: "웹진 글 고치기",
           description:
-            "초안 · 검토 중인 글을 고친다. 여러 명이 같은 글을 같이 쓰므로 base_rev 에 get_article 로 본 rev 를 넣는다. 그 사이 남이 고쳤으면 거절되고 최신 본문이 돌아오니, 남의 수정을 살려서 합친 뒤 다시 보낸다. 바꿀 필드만 보내면 된다. 고친 사람은 공동 저자로 올라간다.",
+            "글을 고친다. 작성 권한은 초안만, 에디터(편집 권한)는 검토 중 · 발행된 글도 고칠 수 있다(발행된 글은 바로 웹진에 반영). 여러 명이 같은 글을 같이 쓰므로 base_rev 에 get_article 로 본 rev 를 넣는다. 그 사이 남이 고쳤으면 거절되고 최신 본문이 돌아오니, 남의 수정을 살려서 합친 뒤 다시 보낸다. 바꿀 필드만 보내면 된다. 작성자가 고치면 공동 저자로, 에디터가 고치면 에디터로 기록된다. 에디터의 수정 요청을 반영했으면 note 에 무엇을 고쳤는지 적고 submit_for_review 로 다시 올린다.",
           inputSchema: z.object({
             id: z.number().int(),
             base_rev: z.number().int(),

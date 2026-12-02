@@ -313,7 +313,7 @@ export const ARTICLE_TYPE_LABEL: Record<ArticleType, string> = {
 };
 export const ARTICLE_STATUS_LABEL: Record<ArticleStatus, string> = {
   draft: "초안",
-  review: "검토 요청",
+  review: "검토 중",
   published: "발행",
 };
 
@@ -344,6 +344,7 @@ export type Article = {
   source_ids: number[];
   status: ArticleStatus;
   authors: string[];
+  editors: string[];
   created_by: string | null;
   rev: number;
   published_at: string | null;
@@ -488,9 +489,11 @@ export async function updateArticle(
   const codes = input.codes ? await assertCodes(input.codes) : null;
   let sourceIds: number[] | null = null;
   let warnings: string[] = [];
+  const cur = await getArticle(input.id);
+  if (!cur) throw new UserError(`글 #${input.id} 이 없습니다.`);
+  // 에디터로 기록하는 경우: 편집 권한자가 남의 글이나 검토 중 · 발행된 글을 고칠 때 (내 초안은 작성자로)
+  const asEditor = m.role === "editor" && (cur.status !== "draft" || !cur.authors.includes(m.id));
   if (input.body_md !== undefined || input.source_codes) {
-    const cur = await getArticle(input.id);
-    if (!cur) throw new UserError(`글 #${input.id} 이 없습니다.`);
     if (input.body_md !== undefined) warnings = assertGuide(cur.type, input.body_md).warnings;
     const ids = await resolveSources(input.body_md ?? cur.body_md, input.source_codes);
     sourceIds = [...new Set([...cur.source_ids, ...ids])];
@@ -509,11 +512,18 @@ export async function updateArticle(
     p_note: input.note ?? null,
     p_uses: input.uses ? sortUses(input.uses) : null,
     p_scope: input.scope ?? null,
+    p_as_editor: asEditor,
   });
   if (res.error) {
     const msg = res.error.message;
     if (msg.includes("ARTICLE_NOT_FOUND")) throw new UserError(`글 #${input.id} 이 없습니다.`);
-    if (msg.includes("ARTICLE_PUBLISHED")) throw new UserError("이미 발행된 글은 MCP 로 고칠 수 없습니다. 편집 권한자가 웹에서 발행을 내린 뒤 수정하세요.");
+    const locked = /ARTICLE_LOCKED:(\w+)/.exec(msg);
+    if (locked)
+      throw new UserError(
+        locked[1] === "review"
+          ? "검토 중인 글은 에디터만 고칠 수 있습니다. 직접 고치려면 먼저 회수(withdraw)하세요."
+          : "발행된 글은 에디터만 고칠 수 있습니다.",
+      );
     const conflict = /REV_CONFLICT:(\d+)/.exec(msg);
     if (conflict) {
       const cur = await getArticle(input.id);
@@ -525,28 +535,99 @@ export async function updateArticle(
   }
   const row = res.data as Article;
   await audit(m, via, "update_article", { id: input.id, base_rev: input.base_rev, note: input.note }, { rev: row.rev });
+  // 에디터가 남의 글(검토 중 · 발행)을 고치면 흐름 기록에 남긴다
+  if (m.role === "editor" && row.status !== "draft") await addNoteRow(row.id, m.id, "edit", input.note ?? null, row.rev);
   return { ...row, warnings };
 }
 
-export async function setArticleStatus(m: Member, via: string | null, id: number, status: ArticleStatus) {
+// ───────── 작성자 → 에디터 흐름 ─────────
+// 초안 ─(작성자: 검토 요청)→ 검토 중 ─(에디터: 발행)→ 발행
+//   ↑ (작성자: 회수 / 에디터: 수정 요청 + 메모)       │ (에디터: 발행 내림)
+//   └──────────────────────────────────────────────────┘
+// 에디터는 검토 중 · 발행 상태에서도 본문을 바로 고칠 수 있다.
+
+export type FlowAction = "submit" | "withdraw" | "request_changes" | "publish" | "unpublish";
+export const FLOW_LABEL: Record<FlowAction, string> = {
+  submit: "검토 요청",
+  withdraw: "회수",
+  request_changes: "수정 요청",
+  publish: "발행",
+  unpublish: "발행 내림",
+};
+export type NoteKind = FlowAction | "note" | "edit";
+export const NOTE_LABEL: Record<NoteKind, string> = { ...FLOW_LABEL, note: "메모", edit: "에디터 수정" };
+
+export type ArticleNote = { id: number; article_id: number; author_id: string | null; kind: NoteKind; body: string | null; rev: number | null; created_at: string };
+
+async function addNoteRow(articleId: number, authorId: string, kind: NoteKind, body: string | null, rev: number | null) {
+  check(await db().from("article_notes").insert({ article_id: articleId, author_id: authorId, kind, body: body?.trim() || null, rev }));
+}
+
+/** 지금 이 사람이 이 글에 할 수 있는 흐름 동작 */
+export function allowedActions(m: Member | null, a: Pick<Article, "status" | "authors">): FlowAction[] {
+  if (!m || m.role === "viewer") return [];
+  const ed = m.role === "editor";
+  const mine = a.authors.includes(m.id);
+  const out: FlowAction[] = [];
+  if (a.status === "draft") {
+    out.push("submit");
+    if (ed) out.push("publish");
+  } else if (a.status === "review") {
+    if (ed) out.push("publish", "request_changes");
+    if (mine || ed) out.push("withdraw");
+  } else if (ed) out.push("unpublish");
+  return out;
+}
+
+/** 본문을 고칠 수 있나: 작성 권한은 초안만, 에디터는 언제나 */
+export function canEdit(m: Member | null, a: Pick<Article, "status">) {
+  if (!m || m.role === "viewer") return false;
+  return m.role === "editor" || a.status === "draft";
+}
+
+export async function articleFlow(m: Member, via: string | null, id: number, action: FlowAction, memo?: string) {
   const cur = await getArticle(id);
   if (!cur) throw new UserError(`글 #${id} 이 없습니다.`);
-  if (status === "review") {
-    requireWriter(m);
-    if (cur.status !== "draft") throw new UserError(`지금 상태(${ARTICLE_STATUS_LABEL[cur.status]})에서는 검토 요청할 수 없습니다.`);
-    assertGuide(cur.type, cur.body_md);
-  } else {
-    // 발행 · 발행 취소 · 초안으로 되돌리기는 편집 권한자만
-    if (m.role !== "editor") throw new UserError("발행 · 발행 취소는 편집 권한자만 할 수 있습니다.");
-  }
-  const patch: Record<string, unknown> = { status, updated_at: new Date().toISOString() };
-  if (status === "published") {
+  if (!allowedActions(m, cur).includes(action))
+    throw new UserError(`지금 상태(${ARTICLE_STATUS_LABEL[cur.status]})에서 '${FLOW_LABEL[action]}' 은(는) 할 수 없습니다.${m.role !== "editor" && ["publish", "request_changes", "unpublish"].includes(action) ? " 에디터(편집 권한)만 할 수 있습니다." : ""}`);
+  if (action === "request_changes" && !memo?.trim()) throw new UserError("수정 요청에는 무엇을 고쳐야 하는지 메모를 남겨 주세요.");
+  if (action === "submit" || action === "publish") assertGuide(cur.type, cur.body_md);
+
+  const next: ArticleStatus = action === "submit" ? "review" : action === "publish" ? "published" : "draft";
+  const patch: Record<string, unknown> = { status: next, updated_at: new Date().toISOString() };
+  if (action === "publish") {
     patch.published_at = cur.published_at ?? new Date().toISOString();
     patch.published_by = m.id;
   }
   const row = check(await db().from("articles").update(patch).eq("id", id).select("*").single()) as Article;
-  await audit(m, via, `article_${status}`, { id }, { status });
+  await addNoteRow(id, m.id, action, memo ?? null, row.rev);
+  await audit(m, via, `article_${action}`, { id, memo }, { status: next });
   return row;
+}
+
+/** MCP submit_for_review 호환 */
+export async function setArticleStatus(m: Member, via: string | null, id: number, status: ArticleStatus) {
+  const action: FlowAction = status === "review" ? "submit" : status === "published" ? "publish" : "unpublish";
+  return articleFlow(m, via, id, action);
+}
+
+export async function addArticleNote(m: Member, id: number, body: string) {
+  if (m.role === "viewer") throw new UserError("열람 권한으로는 메모를 남길 수 없습니다.");
+  if (!body.trim()) throw new UserError("메모 내용을 적어 주세요.");
+  const cur = await getArticle(id);
+  if (!cur) throw new UserError(`글 #${id} 이 없습니다.`);
+  await addNoteRow(id, m.id, "note", body, cur.rev);
+}
+
+export async function listArticleNotes(id: number) {
+  return check(await db().from("article_notes").select("*").eq("article_id", id).order("created_at")) as ArticleNote[];
+}
+
+export type ArticleRev = { id: number; article_id: number; rev: number; title: string; dek: string | null; body_md: string; editor_id: string | null; via: string | null; note: string | null; created_at: string };
+
+/** 이전 판 목록. article_revs.rev = 덮어쓰기 전 판 번호, editor_id = 그 판을 덮어쓴 사람 */
+export async function listArticleRevs(id: number) {
+  return check(await db().from("article_revs").select("*").eq("article_id", id).order("rev", { ascending: false })) as ArticleRev[];
 }
 
 export async function sourcesByIds(ids: number[]) {

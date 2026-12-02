@@ -5,66 +5,89 @@ import { ArticleBody } from "@/components/ArticleBody";
 import {
   ARTICLE_STATUS_LABEL,
   ARTICLE_TYPE_LABEL,
+  FLOW_LABEL,
+  NOTE_LABEL,
   UserError,
+  addArticleNote,
+  allowedActions,
+  articleFlow,
+  canEdit,
   getArticle,
+  listArticleNotes,
+  listArticleRevs,
   memberNames,
   placesByCodes,
-  setArticleStatus,
   sourcesByIds,
-  type ArticleStatus,
+  type FlowAction,
 } from "@/lib/core";
-import { currentMember } from "@/lib/teamSession";
+import { requireMember } from "@/lib/teamSession";
 
 export const dynamic = "force-dynamic";
 
-async function changeStatus(formData: FormData) {
+function back(id: number, err?: string): never {
+  redirect(`/team/articles/${id}${err ? `?err=${encodeURIComponent(err)}` : ""}`);
+}
+
+async function flow(fd: FormData) {
   "use server";
-  const id = Number(formData.get("id"));
-  const status = String(formData.get("status")) as ArticleStatus;
-  const m = await currentMember();
-  if (!m) redirect(`/team/articles/${id}?err=${encodeURIComponent("개인 토큰으로 로그인해야 합니다.")}`);
+  const me = await requireMember();
+  const id = Number(fd.get("id"));
   try {
-    await setArticleStatus(m, "web", id, status);
+    await articleFlow(me, "web", id, String(fd.get("action")) as FlowAction, String(fd.get("memo") ?? ""));
   } catch (e) {
-    const msg = e instanceof UserError ? e.message : "처리하지 못했습니다.";
-    redirect(`/team/articles/${id}?err=${encodeURIComponent(msg)}`);
+    back(id, e instanceof UserError ? e.message : "처리하지 못했습니다.");
   }
   revalidatePath("/");
   revalidatePath(`/articles/${id}`);
-  redirect(`/team/articles/${id}`);
+  back(id);
 }
 
-export default async function TeamArticle({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ err?: string }>;
-}) {
+async function note(fd: FormData) {
+  "use server";
+  const me = await requireMember();
+  const id = Number(fd.get("id"));
+  try {
+    await addArticleNote(me, id, String(fd.get("body") ?? ""));
+  } catch (e) {
+    back(id, e instanceof UserError ? e.message : "메모를 남기지 못했습니다.");
+  }
+  back(id);
+}
+
+const when = (iso: string) => iso.slice(0, 16).replace("T", " ");
+
+// 각 동작의 안내 · 메모 필요 여부
+const ACTION_UI: Record<FlowAction, { hint: string; memo?: "required" | "optional"; primary?: boolean }> = {
+  submit: { hint: "에디터에게 넘깁니다. 넘긴 뒤에는 에디터만 고칠 수 있습니다.", memo: "optional", primary: true },
+  withdraw: { hint: "검토를 취소하고 초안으로 되돌립니다." },
+  request_changes: { hint: "작성자에게 돌려보냅니다. 무엇을 고칠지 적어 주세요.", memo: "required" },
+  publish: { hint: "웹진에 바로 나갑니다.", primary: true },
+  unpublish: { hint: "웹진에서 내리고 초안으로 돌립니다." },
+};
+
+export default async function TeamArticle({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ err?: string; saved?: string }> }) {
+  const me = await requireMember();
   const id = Number((await params).id);
-  const { err } = await searchParams;
+  const { err, saved } = await searchParams;
   const a = Number.isInteger(id) ? await getArticle(id) : null;
   if (!a) notFound();
-  const [sources, places, names, me] = await Promise.all([
-    sourcesByIds(a.source_ids),
-    placesByCodes(a.place_codes),
-    memberNames([...a.authors, a.published_by]),
-    currentMember(),
-  ]);
-  const isEditor = me?.role === "editor";
-
-  const actions: { status: ArticleStatus; label: string; primary?: boolean }[] = [];
-  if (isEditor) {
-    if (a.status !== "published") actions.push({ status: "published", label: "발행하기", primary: true });
-    if (a.status === "published") actions.push({ status: "draft", label: "발행 내리기 (초안으로)" });
-    if (a.status === "review") actions.push({ status: "draft", label: "초안으로 돌려보내기" });
-  } else if (me && a.status === "draft") {
-    actions.push({ status: "review", label: "검토 요청", primary: true });
-  }
+  const [sources, places, notes, revs] = await Promise.all([sourcesByIds(a.source_ids), placesByCodes(a.place_codes), listArticleNotes(id), listArticleRevs(id)]);
+  const names = await memberNames([...a.authors, ...a.editors, a.published_by, ...notes.map((n) => n.author_id), ...revs.map((r) => r.editor_id)]);
+  const who = (x: string | null) => names.get(x ?? "") ?? "?";
+  const actions = allowedActions(me, a);
+  const editable = canEdit(me, a);
+  const lastRequest = a.status === "draft" ? [...notes].reverse().find((n) => n.kind === "request_changes" || n.kind === "submit") : undefined;
 
   return (
     <div className="two-col" style={{ marginBottom: 64 }}>
       <article className="article" style={{ margin: 0 }}>
+        {lastRequest?.kind === "request_changes" && (
+          <div className="flow-alert">
+            <b>에디터 수정 요청</b> · {who(lastRequest.author_id)} · {when(lastRequest.created_at)}
+            <p>{lastRequest.body}</p>
+          </div>
+        )}
+        {saved && <div className="flow-ok">저장했습니다 (rev {a.rev}).</div>}
         <header className="article-head">
           <span className={`type-tag t-${a.type}`}>{ARTICLE_TYPE_LABEL[a.type]}</span>
           <h1>{a.title}</h1>
@@ -77,52 +100,118 @@ export default async function TeamArticle({
         <ArticleBody body={a.body_md} sources={sources} showCodes />
       </article>
 
-      <aside>
-        <div className="panel toc">
-          <div className="eyebrow">#{a.id} · {ARTICLE_STATUS_LABEL[a.status]}</div>
-          <p className="muted" style={{ margin: "8px 0" }}>
-            rev {a.rev} · 수정 {a.updated_at.slice(0, 16).replace("T", " ")}
-            <br />
-            작성: {a.authors.map((x) => names.get(x) ?? "?").join(", ")}
+      <aside className="flow-side">
+        <div className="panel">
+          <div className={`flow-status s-${a.status}`}>{ARTICLE_STATUS_LABEL[a.status]}</div>
+          <dl className="flow-people">
+            <dt>작성</dt>
+            <dd>{a.authors.map(who).join(", ") || "-"}</dd>
+            <dt>에디터</dt>
+            <dd>{a.editors.map(who).join(", ") || "-"}</dd>
             {a.published_at && (
               <>
-                <br />
-                발행: {a.published_at.slice(0, 10)} ({names.get(a.published_by ?? "") ?? "?"})
+                <dt>발행</dt>
+                <dd>
+                  {a.published_at.slice(0, 10)} · {who(a.published_by)}
+                </dd>
               </>
             )}
-          </p>
+            <dt>판</dt>
+            <dd>
+              rev {a.rev} · {when(a.updated_at)}
+            </dd>
+          </dl>
+
+          {err && <div className="error">{err}</div>}
+
+          {editable && (
+            <Link href={`/team/articles/${a.id}/edit`} className="btn-block">
+              {a.status === "draft" ? "편집" : "에디터로 고치기"}
+            </Link>
+          )}
+          {actions.map((act) => {
+            const ui = ACTION_UI[act];
+            return (
+              <form key={act} action={flow} className="flow-act">
+                <input type="hidden" name="id" value={a.id} />
+                <input type="hidden" name="action" value={act} />
+                {ui.memo && <textarea name="memo" rows={act === "request_changes" ? 3 : 2} required={ui.memo === "required"} placeholder={act === "request_changes" ? "고칠 점 (작성자에게 보임)" : "에디터에게 남길 말 (선택)"} />}
+                <button type="submit" className={ui.primary ? "" : "secondary"}>
+                  {FLOW_LABEL[act]}
+                </button>
+                <small className="muted">{ui.hint}</small>
+              </form>
+            );
+          })}
+          {me.role === "viewer" && <p className="muted">열람 권한입니다. 작성하려면 편집 권한자에게 작성 권한을 요청하세요.</p>}
           {a.status === "published" && (
-            <p>
+            <p style={{ marginTop: 12 }}>
               <Link href={`/articles/${a.id}`}>웹진에서 보기 ↗</Link>
             </p>
           )}
-          {err && <div className="error">{err}</div>}
-          {actions.map((act) => (
-            <form key={act.status} action={changeStatus} style={{ marginTop: 8 }}>
+        </div>
+
+        <div className="panel">
+          <h2 className="flow-h">검토 기록</h2>
+          {notes.length === 0 && <p className="muted">아직 기록이 없습니다.</p>}
+          <ol className="flow-notes">
+            {notes.map((n) => (
+              <li key={n.id} className={`k-${n.kind}`}>
+                <div className="flow-note-head">
+                  <b>{NOTE_LABEL[n.kind]}</b> · {who(n.author_id)} · {when(n.created_at)}
+                </div>
+                {n.body && <p>{n.body}</p>}
+              </li>
+            ))}
+          </ol>
+          {me.role !== "viewer" && (
+            <form action={note} className="flow-act">
               <input type="hidden" name="id" value={a.id} />
-              <input type="hidden" name="status" value={act.status} />
-              <button type="submit" className={act.primary ? "" : "secondary"} style={{ width: "100%" }}>
-                {act.label}
+              <textarea name="body" rows={2} required placeholder="메모 남기기" />
+              <button type="submit" className="secondary">
+                메모 남기기
               </button>
             </form>
-          ))}
-          {!me && <p className="muted">발행 · 검토 요청은 개인 토큰으로 로그인해야 할 수 있습니다.</p>}
-          {me && !isEditor && a.status !== "draft" && <p className="muted">발행은 편집 권한자만 할 수 있습니다.</p>}
-          {a.status === "published" && <p className="muted">발행된 글을 고치려면 먼저 발행을 내린 뒤 Claude 로 수정하세요.</p>}
-          {places.length > 0 && (
-            <>
-              <div className="eyebrow" style={{ marginTop: 16 }}>관련 현장</div>
-              {places.map((p) => (
-                <Link key={p.code} href={`/team/p/${p.code}`}>
+          )}
+        </div>
+
+        <div className="panel">
+          <h2 className="flow-h">수정 이력</h2>
+          {revs.length === 0 ? (
+            <p className="muted">첫 판입니다.</p>
+          ) : (
+            <ol className="flow-revs">
+              {revs.map((r) => (
+                <li key={r.id}>
+                  <Link href={`/team/articles/${a.id}/diff?rev=${r.rev}`}>
+                    rev {r.rev} → {r.rev + 1}
+                  </Link>{" "}
+                  <span className="muted">
+                    {who(r.editor_id)} · {when(r.created_at)}
+                    {r.via ? ` · ${r.via}` : ""}
+                  </span>
+                  {r.note && <div className="muted">{r.note}</div>}
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+
+        {places.length > 0 && (
+          <div className="panel">
+            <h2 className="flow-h">관련 현장</h2>
+            {places.map((p) => (
+              <div key={p.code}>
+                <Link href={`/team/p/${p.code}`}>
                   {p.code} {p.name}
                 </Link>
-              ))}
-            </>
-          )}
-          <div style={{ marginTop: 16 }}>
-            <Link href="/team/articles" className="muted">← 글 목록</Link>
+              </div>
+            ))}
           </div>
-        </div>
+        )}
+        <Link href="/team/articles" className="muted">
+          ← 글 목록
+        </Link>
       </aside>
     </div>
   );
