@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { db } from "./db";
 import type { Member } from "./auth";
+import { checkArticle } from "./guides";
 
 export type PlaceKind = "analysis" | "case" | "topic";
 
@@ -13,7 +14,8 @@ export const KIND_LABEL: Record<PlaceKind, string> = {
 
 export const SECTIONS: Record<PlaceKind, string[]> = {
   analysis: ["개요", "입지·접근성", "시장지표", "경쟁·공급", "사례비교", "인허가·규제", "리스크", "미결사항", "타임라인"],
-  case: ["개요", "입지", "개발구조", "시설구성", "MD·테넌트", "운영성과", "시사점"],
+  // 사례조사 글 목차(lib/guides.ts CASE_OUTLINE)와 같은 순서 — 위키에 쌓은 것이 글의 같은 자리로 간다
+  case: ["개요", "개발구조", "용도별 현황", "분양전략", "MD·테넌트", "시행사 역량", "도면·사진", "주변 상권", "시사점"],
   topic: ["요약", "수요", "공급", "가격", "정책", "사례", "시사점"],
 };
 
@@ -385,6 +387,7 @@ export async function draftArticle(
 ) {
   requireWriter(m);
   checkCover(input.cover_url);
+  const checked = assertGuide(input.type, input.body_md);
   const codes = input.codes?.length ? await assertCodes(input.codes) : [];
   const sourceIds = await resolveSources(input.body_md, input.source_codes);
   const row = check(
@@ -407,7 +410,14 @@ export async function draftArticle(
       .single(),
   ) as Article;
   await audit(m, via, "draft_article", { type: input.type, title: input.title, codes }, { id: row.id });
-  return row;
+  return { ...row, warnings: checked.warnings };
+}
+
+/** 작성 가이드 목차 검사 — 빠진 제목이 있으면 거절, 형식 실수는 경고로 돌려준다. */
+function assertGuide(type: ArticleType, body: string) {
+  const r = checkArticle(type, body);
+  if (r.errors.length) throw new UserError(r.errors.join("\n"));
+  return r;
 }
 
 export async function getArticle(id: number): Promise<Article | null> {
@@ -477,9 +487,11 @@ export async function updateArticle(
   checkCover(input.cover_url);
   const codes = input.codes ? await assertCodes(input.codes) : null;
   let sourceIds: number[] | null = null;
+  let warnings: string[] = [];
   if (input.body_md !== undefined || input.source_codes) {
     const cur = await getArticle(input.id);
     if (!cur) throw new UserError(`글 #${input.id} 이 없습니다.`);
+    if (input.body_md !== undefined) warnings = assertGuide(cur.type, input.body_md).warnings;
     const ids = await resolveSources(input.body_md ?? cur.body_md, input.source_codes);
     sourceIds = [...new Set([...cur.source_ids, ...ids])];
   }
@@ -513,7 +525,7 @@ export async function updateArticle(
   }
   const row = res.data as Article;
   await audit(m, via, "update_article", { id: input.id, base_rev: input.base_rev, note: input.note }, { rev: row.rev });
-  return row;
+  return { ...row, warnings };
 }
 
 export async function setArticleStatus(m: Member, via: string | null, id: number, status: ArticleStatus) {
@@ -522,6 +534,7 @@ export async function setArticleStatus(m: Member, via: string | null, id: number
   if (status === "review") {
     requireWriter(m);
     if (cur.status !== "draft") throw new UserError(`지금 상태(${ARTICLE_STATUS_LABEL[cur.status]})에서는 검토 요청할 수 없습니다.`);
+    assertGuide(cur.type, cur.body_md);
   } else {
     // 발행 · 발행 취소 · 초안으로 되돌리기는 편집 권한자만
     if (m.role !== "editor") throw new UserError("발행 · 발행 취소는 편집 권한자만 할 수 있습니다.");
