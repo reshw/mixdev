@@ -1,16 +1,15 @@
 <title>사례웹진 배색 · 화면 가이드</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* Layout: 그룹웨어 화면 구조(좌측 네이비 레일 + 흰 본문)를 그대로 따르는 단일 컬럼 문서. 섹션 = 토큰 그룹 */
 :root{
   /* 가이드 페이지 자체의 크롬 색 (스와치 값은 데이터라 테마와 무관) */
   --bg:#FFFFFF; --surface:#F5F6F8; --line:#DADDE2; --fg:#14181D; --fg-2:#4E5560; --fg-3:#6E7580;
   --brand:#004483; --brand-soft:#D9E3ED; --link:#1C6CB8;
-  --font:"IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#12161C; --surface:#1A2029; --line:#2C3440; --fg:#E7EBF0; --fg-2:#AEB6C2; --fg-3:#8A93A0;
@@ -207,7 +206,7 @@ td.num{font-variant-numeric:tabular-nums;font-family:var(--mono)}
       <span class="eyebrow">복합사업팀 · 사례조사 웹진 · 스타일가이드 01</span>
       <h1>사례웹진 배색 · 화면 가이드</h1>
       <p class="lead">사내 그룹웨어 화면에서 실제 색을 뽑아 기준으로 삼았습니다. 화면 틀은 휴대폰을 먼저 맞추고 넓은 화면으로 펼칩니다. 웹진을 그룹웨어 안에서 열었을 때 같은 시스템처럼 보이게 하는 것이 목표입니다. 복합개발 사례를 다루므로 용도(주거·오피스·리테일 등) 분류색을 따로 정의했습니다.</p>
-      <div class="meta-row"><span><b>버전</b> v0.2 (모바일 우선 화면 틀)</span><span><b>작성일</b> 2026-12-02</span><span><b>범위</b> 배색 + 화면 틀 · 모바일 규칙</span></div>
+      <div class="meta-row"><span><b>버전</b> v0.3 (Pretendard · 글자 크기 상향)</span><span><b>작성일</b> 2026-12-02</span><span><b>범위</b> 배색 + 서체 · 글자 크기 + 화면 틀 · 모바일 규칙</span></div>
     </div>
   </header>
 
@@ -438,6 +437,8 @@ td.num{font-variant-numeric:tabular-nums;font-family:var(--mono)}
       <div><b>1000px~ · 데스크톱</b><code>@media (min-width:1000px)</code><span>카드 세 단, 글 화면 오른쪽에 목차 고정. 본문 폭은 760px을 넘기지 않습니다.</span></div>
     </div>
     <ul class="rules">
+      <li><span class="ok">○</span><span><b>서체는 Pretendard 하나.</b> 날짜 · 숫자도 같은 서체에 <code>tabular-nums</code>. 고정폭은 코드 · 토큰에만.</span></li>
+      <li><span class="ok">○</span><span><b>글자 크기 하한.</b> 본문 16px · 글 본문 17.5px · 목록 제목 18px · 메타(날짜 · 태그) 13px 이상. 13px 미만은 배지(NEW · UPDATE)에만.</span></li>
       <li><span class="ok">○</span><span><b>누르는 것은 44px 이상.</b> 버튼 · 메뉴 줄. 필터 칩은 36px(칩 사이 6px 띄움). 로그인 입력칸과 주 버튼은 48px.</span></li>
       <li><span class="ok">○</span><span><b>입력칸 글자는 16px 이상.</b> 더 작으면 아이폰이 화면을 확대해 버립니다.</span></li>
       <li><span class="ok">○</span><span><b>주 버튼은 휴대폰에서 가로 꽉 채움.</b> 엄지가 닿는 아래쪽에 둡니다.</span></li>
@@ -529,6 +530,10 @@ td.num{font-variant-numeric:tabular-nums;font-family:var(--mono)}
   --primary:       var(--navy-600);
   --primary-hover: var(--navy-700);
   --link:          #1C6CB8;
+
+  /* 서체 · 크기 */
+  --font:       "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --fs-body:    16px;   --fs-article: 17.5px;  --fs-meta: 13px;
 
   /* 화면 틀 · 모바일 (06 · MOBILE) */
   --tap:        44px;   /* 누르는 것 최소 높이 */
