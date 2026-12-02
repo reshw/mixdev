@@ -1,0 +1,570 @@
+<title>사례웹진 배색 · 화면 가이드</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: 그룹웨어 화면 구조(좌측 네이비 레일 + 흰 본문)를 그대로 따르는 단일 컬럼 문서. 섹션 = 토큰 그룹 */
+:root{
+  /* 가이드 페이지 자체의 크롬 색 (스와치 값은 데이터라 테마와 무관) */
+  --bg:#FFFFFF; --surface:#F5F6F8; --line:#DADDE2; --fg:#14181D; --fg-2:#4E5560; --fg-3:#6E7580;
+  --brand:#004483; --brand-soft:#D9E3ED; --link:#1C6CB8;
+  --font:"IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161C; --surface:#1A2029; --line:#2C3440; --fg:#E7EBF0; --fg-2:#AEB6C2; --fg-3:#8A93A0;
+  --brand:#8BA9CB; --brand-soft:#1C2E45; --link:#7FB2E8; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#12161C; --surface:#1A2029; --line:#2C3440; --fg:#E7EBF0; --fg-2:#AEB6C2; --fg-3:#8A93A0;
+  --brand:#8BA9CB; --brand-soft:#1C2E45; --link:#7FB2E8; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{text-wrap:balance;margin:0;line-height:1.3}
+h1{font-size:clamp(26px,4vw,34px);font-weight:700;letter-spacing:-.02em}
+h2{font-size:21px;font-weight:700;letter-spacing:-.01em}
+h3{font-size:15px;font-weight:600}
+p{margin:0;max-width:65ch}
+code,.mono{font-family:var(--mono);font-size:12.5px}
+.eyebrow{font-size:12px;letter-spacing:.06em;color:var(--fg-3);font-weight:500}
+.lead{color:var(--fg-2)}
+section{display:flex;flex-direction:column;gap:18px}
+.sec-head{display:flex;flex-direction:column;gap:6px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.sec-head p{color:var(--fg-2);font-size:14px}
+.sec-head .tag{font-family:var(--mono);font-size:11px;color:var(--fg-3)}
+
+/* 헤더 */
+.top{display:grid;grid-template-columns:8px 1fr;gap:20px}
+.top .rail{background:#004483;border-radius:2px}
+.top-body{display:flex;flex-direction:column;gap:12px}
+.meta-row{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;color:var(--fg-3)}
+.meta-row b{color:var(--fg-2);font-weight:500}
+
+/* 그룹웨어 추출색 */
+.extract{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.ex{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--bg)}
+.ex .chip{height:64px;border-bottom:1px solid var(--line)}
+.ex .info{padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.ex .info b{font-size:13px;font-weight:600}
+.ex .info span{font-size:12px;color:var(--fg-3)}
+
+/* 스케일 */
+.scale{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.step{min-height:96px;padding:10px 8px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;position:relative}
+.step .n{font-size:12px;font-weight:600}
+.step .h{font-family:var(--mono);font-size:11px}
+.step.base::after{content:"기준";position:absolute;top:8px;right:8px;font-size:10px;font-weight:600;padding:1px 5px;border-radius:3px;background:rgba(255,255,255,.9);color:#004483}
+.step.base.lt::after{background:#004483;color:#fff}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 24px;font-size:13.5px}
+.roles div{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px dashed var(--line)}
+.roles code{color:var(--fg-3);flex:0 0 76px}
+
+/* 용도 분류색 */
+.uses{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.use{border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.use .solid{height:36px;border-radius:4px}
+.use .pill{align-self:flex-start;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px}
+.use dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px}
+.use dt{color:var(--fg-3)} .use dd{margin:0;font-family:var(--mono);font-size:11.5px}
+.gfa{border:1px solid var(--line);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:12px;background:var(--surface)}
+.gfa-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:baseline}
+.gfa-head span{font-size:12px;color:var(--fg-3)}
+.bar{display:flex;height:28px;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%}
+.bar i+i{border-left:2px solid var(--surface)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--fg-2);font-variant-numeric:tabular-nums}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend span::before{content:"";width:10px;height:10px;border-radius:2px;background:var(--c)}
+
+/* 시맨틱 */
+.sem{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.sem .card{border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;gap:12px;align-items:flex-start;background:var(--bg)}
+.sem .card .sample{flex:0 0 auto}
+.sem .card div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sem .card b{font-size:13.5px}
+.sem .card span{font-size:12.5px;color:var(--fg-2)}
+.badge-new{font-size:10.5px;font-weight:700;letter-spacing:.04em;padding:2px 6px;border-radius:3px;background:#49BEDF;color:#002B53}
+.badge-cnt{font-size:11px;font-weight:700;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;background:#4A74D4;color:#fff}
+.badge-upd{font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:3px;border:1px solid #004483;color:#004483;background:#fff}
+.star{color:#F2B01E;font-size:18px;line-height:1}
+.dot-req{width:8px;height:8px;border-radius:50%;background:#C63B36;margin-top:6px}
+
+/* 비율 */
+.ratio{display:flex;height:44px;border-radius:6px;overflow:hidden;border:1px solid var(--line);font-size:12.5px;font-weight:600}
+.ratio div{display:flex;align-items:center;padding:0 12px;white-space:nowrap;overflow:hidden}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 28px;margin:0;padding:0;list-style:none}
+.rules li{display:grid;grid-template-columns:22px 1fr;gap:8px;font-size:14px;color:var(--fg-2)}
+.rules li b{color:var(--fg);font-weight:600}
+.rules .ok{color:#2E8B6E;font-weight:700} .rules .no{color:#C63B36;font-weight:700}
+
+/* 대비표 */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-weight:600;color:var(--fg-3);font-size:12px;background:var(--surface)}
+tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;font-family:var(--mono)}
+.sw2{display:inline-flex;align-items:center;justify-content:center;width:64px;height:28px;border-radius:4px;font-weight:600;font-size:13px;border:1px solid rgba(0,0,0,.08)}
+.pass{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:3px;background:#E3F2EC;color:#1F6B53}
+.warn{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:3px;background:#FBEEDF;color:#9A5300}
+
+/* 목업 (라이트 고정: 실제 웹진은 그룹웨어와 같은 라이트 화면) — 모바일 우선 포털 틀 */
+.mock{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;color:#14181D;color-scheme:light}
+.mock-cap{font-size:12px;color:var(--fg-3);padding:10px 14px;border-top:1px solid var(--line);background:var(--surface)}
+.screens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:24px;background:var(--surface);justify-items:center}
+.phone{width:100%;max-width:300px;border:8px solid #14181D;border-radius:28px;overflow:hidden;background:#fff;display:flex;flex-direction:column;min-height:560px}
+.phone-cap{font-size:12px;color:var(--fg-3);text-align:center;margin-top:8px}
+.p-bar{background:#004483;color:#fff}
+.p-bar-row{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 12px}
+.p-brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.p-logo{width:24px;height:24px;border:2px solid #fff;border-radius:3px;font-size:9px;display:grid;place-items:center}
+.p-out{font-size:11px;border:1px solid #5682B3;color:#D9E3ED;padding:3px 8px;border-radius:2px}
+.p-nav{height:38px;display:flex;gap:2px;background:#00386C;padding:0 6px;overflow:hidden;font-size:12px}
+.p-nav span{display:flex;align-items:center;padding:0 9px;color:#D9E3ED;white-space:nowrap;border-bottom:3px solid transparent}
+.p-nav span.on{color:#fff;font-weight:700;border-bottom-color:#fff}
+.p-body{padding:12px;display:flex;flex-direction:column;gap:10px;flex:1}
+.p-eyebrow{font-size:10.5px;color:#004483;font-weight:600}
+.p-h{font-size:17px;font-weight:700;margin:0}
+.p-search{height:40px;border:1px solid #DADDE2;border-radius:2px;font-size:13px;color:#6E7580;display:flex;align-items:center;padding:0 10px}
+.p-chips{display:flex;gap:6px;overflow:hidden;border-top:1px solid #14181D;border-bottom:1px solid #DADDE2;padding:8px 0;margin:0 -12px;padding-left:12px}
+.p-chip{flex:none;height:32px;padding:0 12px;border:1px solid #DADDE2;border-radius:999px;font-size:12px;display:flex;align-items:center;gap:4px;color:#353B44}
+.p-chip small{color:#1C6CB8;font-weight:600}
+.p-chip.on{background:#004483;border-color:#004483;color:#fff;font-weight:600}
+.p-chip.on small{color:#D9E3ED}
+.p-thumb{aspect-ratio:16/9;background:linear-gradient(135deg,#B7CADF,#5682B3 55%,#002B53);position:relative}
+.p-thumb em{position:absolute;left:8px;top:8px;font-style:normal}
+.p-k{font-size:11px;color:#004483;font-weight:600}
+.p-card{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-bottom:1px solid #DADDE2}
+.p-card b{font-size:14px;line-height:1.45}
+.p-card p{margin:0;font-size:12px;color:#4E5560;line-height:1.55}
+.p-meta{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:10.5px;color:#6E7580}
+.p-pills{display:flex;gap:4px}
+.p-pills span{font-family:var(--font);font-size:10px;font-weight:600;padding:1px 7px;border-radius:999px}
+.p-toc{border:1px solid #DADDE2;background:#F5F6F8;padding:8px 10px;font-size:12px;font-weight:600}
+.p-h2{font-size:14.5px;font-weight:700;padding-bottom:4px;border-bottom:1px solid #DADDE2;margin-top:4px}
+.p-text{font-size:12.5px;line-height:1.75;color:#14181D}
+.p-tbl{overflow:hidden;border:1px solid #DADDE2;position:relative}
+.p-tbl table{min-width:0;font-size:11px;width:130%}
+.p-tbl th,.p-tbl td{padding:5px 7px;white-space:nowrap;border-bottom:1px solid #DADDE2}
+.p-tbl th{background:#F2F6FA;color:#14181D}
+.p-tbl::after{content:"→ 밀어서 보기";position:absolute;right:0;bottom:0;font-size:10px;background:#fff;color:#6E7580;padding:2px 6px;border-left:1px solid #DADDE2;border-top:1px solid #DADDE2}
+.p-login{flex:1;display:flex;flex-direction:column;gap:12px;padding:28px 18px}
+.p-login .p-h{font-size:22px}
+.p-login p{font-size:12.5px;color:#4E5560;margin:0}
+.p-field{height:48px;border:1px solid #DADDE2;border-radius:2px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:15px;color:#6E7580}
+.p-field b{color:#353B44;font-weight:500}
+.p-code{height:56px;border:2px solid #004483;border-radius:2px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:24px;letter-spacing:.35em;color:#14181D}
+.p-btn{height:48px;background:#004483;color:#fff;border-radius:2px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
+.p-btn2{height:44px;border:1px solid #DADDE2;color:#353B44;border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:13px}
+.p-foot{font-size:11px;color:#6E7580;text-align:center;margin-top:auto}
+/* 데스크톱 목업 */
+.desk{min-width:760px}
+.d-bar{background:#004483;color:#fff;height:48px;display:flex;align-items:center;gap:24px;padding:0 18px;font-size:13px}
+.d-bar .p-brand{font-size:14px}
+.d-nav{display:flex;height:100%}
+.d-nav span{display:flex;align-items:center;padding:0 11px;color:#D9E3ED;border-bottom:3px solid transparent}
+.d-nav span.on{color:#fff;font-weight:700;border-bottom-color:#fff}
+.d-user{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:12.5px}
+.d-body{padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.d-head{display:flex;justify-content:space-between;align-items:flex-end}
+.d-head .p-search{width:220px;height:32px}
+.d-chips{display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid #14181D;border-bottom:1px solid #DADDE2;padding:9px 0}
+.d-chips .sep{width:1px;background:#DADDE2;margin:0 6px}
+.d-chips .p-chip{height:28px}
+.d-feature{display:grid;grid-template-columns:5fr 6fr;gap:18px;border:1px solid #DADDE2;padding:14px}
+.d-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.d-grid .p-card{border:1px solid #DADDE2;padding:12px;min-height:130px}
+.mock-scroll{overflow-x:auto}
+/* 모바일 규칙 표 */
+.bp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.bp div{border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
+.bp b{font-size:14px} .bp code{color:var(--brand)} .bp span{font-size:12.5px;color:var(--fg-2)}
+@media (max-width:900px){
+  .screens{grid-template-columns:1fr;padding:16px}
+  .bp{grid-template-columns:1fr}
+}
+/* 토큰 코드 */
+.code-box{position:relative;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.code-box pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.6;color:var(--fg)}
+.copy{position:absolute;top:10px;right:10px;font-family:var(--font);font-size:12px;font-weight:600;padding:5px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg);cursor:pointer}
+.copy:hover{border-color:var(--brand);color:var(--brand)}
+.copy:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.note{font-size:13px;color:var(--fg-3)}
+
+@media (max-width:720px){
+  .scale{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+
+  <header class="top">
+    <div class="rail" aria-hidden="true"></div>
+    <div class="top-body">
+      <span class="eyebrow">복합사업팀 · 사례조사 웹진 · 스타일가이드 01</span>
+      <h1>사례웹진 배색 · 화면 가이드</h1>
+      <p class="lead">사내 그룹웨어 화면에서 실제 색을 뽑아 기준으로 삼았습니다. 화면 틀은 휴대폰을 먼저 맞추고 넓은 화면으로 펼칩니다. 웹진을 그룹웨어 안에서 열었을 때 같은 시스템처럼 보이게 하는 것이 목표입니다. 복합개발 사례를 다루므로 용도(주거·오피스·리테일 등) 분류색을 따로 정의했습니다.</p>
+      <div class="meta-row"><span><b>버전</b> v0.2 (모바일 우선 화면 틀)</span><span><b>작성일</b> 2026-12-02</span><span><b>범위</b> 배색 + 화면 틀 · 모바일 규칙</span></div>
+    </div>
+  </header>
+
+  <!-- 1. 추출색 -->
+  <section>
+    <div class="sec-head">
+      <span class="tag">01 · SOURCE</span>
+      <h2>그룹웨어에서 가져온 색</h2>
+      <p>메일함 스크린샷에서 픽셀 단위로 추출한 값입니다. 아래 팔레트는 모두 이 여섯 색에서 출발합니다.</p>
+    </div>
+    <div class="extract">
+      <div class="ex"><div class="chip" style="background:#004483"></div><div class="info"><b>네이비</b><code>#004483</code><span>좌측 레일 · 메일 작성 버튼</span></div></div>
+      <div class="ex"><div class="chip" style="background:#D9E3ED"></div><div class="info"><b>선택행 틴트</b><code>#D9E3ED</code><span>안 읽은 메일 행 배경</span></div></div>
+      <div class="ex"><div class="chip" style="background:#618DE6"></div><div class="info"><b>카운트 블루</b><code>#618DE6</code><span>레일 아이콘 숫자 배지</span></div></div>
+      <div class="ex"><div class="chip" style="background:#49BEDF"></div><div class="info"><b>스카이</b><code>#49BEDF</code><span>용량 막대</span></div></div>
+      <div class="ex"><div class="chip" style="background:#F4F4F4"></div><div class="info"><b>호버 그레이</b><code>#F4F4F4</code><span>LNB 마우스오버</span></div></div>
+      <div class="ex"><div class="chip" style="background:#DADADA"></div><div class="info"><b>구분선</b><code>#DADADA</code><span>툴바 · 행 경계</span></div></div>
+    </div>
+  </section>
+
+  <!-- 2. Primary -->
+  <section>
+    <div class="sec-head">
+      <span class="tag">02 · PRIMARY</span>
+      <h2>네이비 스케일</h2>
+      <p>그룹웨어 네이비를 600, 선택행 틴트를 100에 고정하고 사이를 채웠습니다. 화면에서 가장 많이 쓰는 색 계열입니다.</p>
+    </div>
+    <div class="scale">
+      <div class="step" style="background:#F2F6FA;color:#004483"><span class="n">50</span><span class="h">#F2F6FA</span></div>
+      <div class="step base lt" style="background:#D9E3ED;color:#004483"><span class="n">100</span><span class="h">#D9E3ED</span></div>
+      <div class="step" style="background:#B7CADF;color:#002B53"><span class="n">200</span><span class="h">#B7CADF</span></div>
+      <div class="step" style="background:#8BA9CB;color:#001C37"><span class="n">300</span><span class="h">#8BA9CB</span></div>
+      <div class="step" style="background:#5682B3;color:#fff"><span class="n">400</span><span class="h">#5682B3</span></div>
+      <div class="step" style="background:#23629E;color:#fff"><span class="n">500</span><span class="h">#23629E</span></div>
+      <div class="step base" style="background:#004483;color:#fff"><span class="n">600</span><span class="h">#004483</span></div>
+      <div class="step" style="background:#00386C;color:#fff"><span class="n">700</span><span class="h">#00386C</span></div>
+      <div class="step" style="background:#002B53;color:#fff"><span class="n">800</span><span class="h">#002B53</span></div>
+      <div class="step" style="background:#001C37;color:#fff"><span class="n">900</span><span class="h">#001C37</span></div>
+    </div>
+    <div class="roles">
+      <div><code>navy-50</code>툴바 선택 버튼 배경, 표 머리행</div>
+      <div><code>navy-100</code>새 글(안 읽은 글) 행, 현재 메뉴</div>
+      <div><code>navy-300</code>썸네일 자리표시, 비활성 아이콘</div>
+      <div><code>navy-600</code>좌측 레일, 주요 버튼, 날짜 그룹 라벨</div>
+      <div><code>navy-700</code>주요 버튼 호버</div>
+      <div><code>navy-800</code>스카이 배경 위 글자</div>
+    </div>
+
+    <h3 style="margin-top:12px">뉴트럴 (네이비 쪽으로 살짝 기운 회색)</h3>
+    <div class="scale">
+      <div class="step" style="background:#FFFFFF;color:#4E5560;border-right:1px solid #EBEDF0"><span class="n">0</span><span class="h">#FFFFFF</span></div>
+      <div class="step" style="background:#F5F6F8;color:#4E5560"><span class="n">50</span><span class="h">#F5F6F8</span></div>
+      <div class="step" style="background:#EBEDF0;color:#4E5560"><span class="n">100</span><span class="h">#EBEDF0</span></div>
+      <div class="step" style="background:#DADDE2;color:#353B44"><span class="n">200</span><span class="h">#DADDE2</span></div>
+      <div class="step" style="background:#C3C8CF;color:#22272E"><span class="n">300</span><span class="h">#C3C8CF</span></div>
+      <div class="step" style="background:#969CA5;color:#14181D"><span class="n">400</span><span class="h">#969CA5</span></div>
+      <div class="step" style="background:#6E7580;color:#fff"><span class="n">500</span><span class="h">#6E7580</span></div>
+      <div class="step" style="background:#4E5560;color:#fff"><span class="n">600</span><span class="h">#4E5560</span></div>
+      <div class="step" style="background:#353B44;color:#fff"><span class="n">700</span><span class="h">#353B44</span></div>
+      <div class="step" style="background:#14181D;color:#fff"><span class="n">900</span><span class="h">#14181D</span></div>
+    </div>
+    <div class="roles">
+      <div><code>gray-50</code>호버, 보조 패널 배경</div>
+      <div><code>gray-200</code>구분선, 입력창 테두리</div>
+      <div><code>gray-400</code>아이콘·별(꺼짐) 전용, 글자 금지</div>
+      <div><code>gray-500</code>날짜, 용량 등 메타 정보</div>
+      <div><code>gray-600</code>요약문, 보조 본문</div>
+      <div><code>gray-900</code>제목, 본문</div>
+    </div>
+  </section>
+
+  <!-- 3. 용도 분류색 -->
+  <section>
+    <div class="sec-head">
+      <span class="tag">03 · PROGRAM</span>
+      <h2>용도 분류색</h2>
+      <p>사례마다 붙는 용도 태그와 연면적 구성비 차트에 씁니다. 네이비와 겹치지 않도록 채도를 낮췄고, 각 색은 진한 값(차트), 연한 배경 + 글자(태그) 세트로 씁니다.</p>
+    </div>
+    <div class="uses">
+      <div class="use"><div class="solid" style="background:#2E8B6E"></div><span class="pill" style="background:#E3F2EC;color:#1F6B53">주거</span><dl><dt>차트</dt><dd>#2E8B6E</dd><dt>태그 배경</dt><dd>#E3F2EC</dd><dt>태그 글자</dt><dd>#1F6B53</dd></dl></div>
+      <div class="use"><div class="solid" style="background:#4A6FA5"></div><span class="pill" style="background:#E6ECF5;color:#34548A">오피스</span><dl><dt>차트</dt><dd>#4A6FA5</dd><dt>태그 배경</dt><dd>#E6ECF5</dd><dt>태그 글자</dt><dd>#34548A</dd></dl></div>
+      <div class="use"><div class="solid" style="background:#D9822B"></div><span class="pill" style="background:#FBEEDF;color:#9A5300">리테일</span><dl><dt>차트</dt><dd>#D9822B</dd><dt>태그 배경</dt><dd>#FBEEDF</dd><dt>태그 글자</dt><dd>#9A5300</dd></dl></div>
+      <div class="use"><div class="solid" style="background:#8A5CB8"></div><span class="pill" style="background:#F0E9F7;color:#6A3F96">호텔·숙박</span><dl><dt>차트</dt><dd>#8A5CB8</dd><dt>태그 배경</dt><dd>#F0E9F7</dd><dt>태그 글자</dt><dd>#6A3F96</dd></dl></div>
+      <div class="use"><div class="solid" style="background:#C2456B"></div><span class="pill" style="background:#F8E6EC;color:#962F50">문화·공공</span><dl><dt>차트</dt><dd>#C2456B</dd><dt>태그 배경</dt><dd>#F8E6EC</dd><dt>태그 글자</dt><dd>#962F50</dd></dl></div>
+      <div class="use"><div class="solid" style="background:#8A939E"></div><span class="pill" style="background:#ECEEF1;color:#4E5560">지원·주차</span><dl><dt>차트</dt><dd>#8A939E</dd><dt>태그 배경</dt><dd>#ECEEF1</dd><dt>태그 글자</dt><dd>#4E5560</dd></dl></div>
+    </div>
+
+    <div class="gfa">
+      <div class="gfa-head"><h3>적용 예시 · 연면적 구성비</h3><span>예시 수치 · 실제 사례 아님</span></div>
+      <div class="bar" role="img" aria-label="예시 연면적 구성비: 주거 38%, 오피스 24%, 리테일 14%, 호텔 9%, 문화·공공 5%, 지원·주차 10%">
+        <i style="width:38%;background:#2E8B6E"></i><i style="width:24%;background:#4A6FA5"></i><i style="width:14%;background:#D9822B"></i><i style="width:9%;background:#8A5CB8"></i><i style="width:5%;background:#C2456B"></i><i style="width:10%;background:#8A939E"></i>
+      </div>
+      <div class="legend">
+        <span style="--c:#2E8B6E">주거 38%</span><span style="--c:#4A6FA5">오피스 24%</span><span style="--c:#D9822B">리테일 14%</span><span style="--c:#8A5CB8">호텔·숙박 9%</span><span style="--c:#C2456B">문화·공공 5%</span><span style="--c:#8A939E">지원·주차 10%</span>
+      </div>
+      <p class="note">차트 순서는 항상 위 순서(주거 → 지원·주차)로 고정합니다. 사례끼리 비교할 때 같은 위치에 같은 색이 오게 하기 위해서입니다.</p>
+    </div>
+  </section>
+
+  <!-- 4. 상태 -->
+  <section>
+    <div class="sec-head">
+      <span class="tag">04 · STATE</span>
+      <h2>상태 · 강조색</h2>
+      <p>게시판 목록에서 눈에 띄어야 하는 것만 색을 씁니다. 스카이는 글자색으로 쓰지 않습니다.</p>
+    </div>
+    <div class="sem">
+      <div class="card"><span class="sample badge-new">NEW</span><div><b>새 사례</b><span>발행 7일 이내. 배경 #49BEDF, 글자 navy-800</span></div></div>
+      <div class="card"><span class="sample badge-upd">UPDATE</span><div><b>내용 갱신</b><span>준공·분양 등 후속 정보 추가. 네이비 테두리</span></div></div>
+      <div class="card"><span class="sample badge-cnt">12</span><div><b>안 읽은 수</b><span>#4A74D4. 그룹웨어 #618DE6은 흰 글자 대비가 낮아 한 단계 진하게</span></div></div>
+      <div class="card"><span class="sample star">★</span><div><b>즐겨찾기</b><span>#F2B01E. 꺼진 별은 gray-300</span></div></div>
+      <div class="card"><span class="sample dot-req"></span><div><b>필수 · 오류</b><span>#C63B36. 글쓰기 폼 필수 항목, 오류 문구</span></div></div>
+    </div>
+  </section>
+
+  <!-- 5. 화면 틀 -->
+  <section>
+    <div class="sec-head">
+      <span class="tag">05 · LAYOUT</span>
+      <h2>화면 틀 — 모바일 먼저</h2>
+      <p>휴대폰 화면을 먼저 그리고, 넓은 화면에서는 같은 요소를 옆으로 펼칩니다. 그룹웨어에서는 네이비 상단 바와 메뉴만 가져오고, 메일함식 레일 · 메뉴 트리 · 행 목록은 쓰지 않습니다. 이 영역은 실제 화면처럼 항상 밝은 배경으로 보입니다.</p>
+    </div>
+    <div class="mock">
+      <div class="screens">
+        <div>
+          <div class="phone">
+            <div class="p-bar">
+              <div class="p-bar-row"><span class="p-brand"><span class="p-logo">MX</span>MIX Lab</span><span class="p-out">로그아웃</span></div>
+            </div>
+            <div class="p-login">
+              <span class="p-eyebrow">복합사업팀 사내 서비스</span>
+              <h3 class="p-h">로그인</h3>
+              <p>회사 메일로 인증번호 6자리를 보내드립니다.</p>
+              <div class="p-field"><span>아이디</span><b>@wm.co.kr</b></div>
+              <div class="p-btn">인증번호 받기</div>
+              <div class="p-code">217 038</div>
+              <div class="p-btn2">다시 받기</div>
+              <div class="p-foot">MIX Lab · Mixed Development Lab</div>
+            </div>
+          </div>
+          <div class="phone-cap">로그인 — 입력칸 48px, 버튼 가로 꽉 채움</div>
+        </div>
+        <div>
+          <div class="phone">
+            <div class="p-bar">
+              <div class="p-bar-row"><span class="p-brand"><span class="p-logo">MX</span>MIX Lab</span><span class="p-out">로그아웃</span></div>
+              <div class="p-nav"><span class="on">웹진</span><span>현장 위키</span><span>글 관리</span><span>Claude 연결</span></div>
+            </div>
+            <div class="p-body">
+              <span class="p-eyebrow">복합사업팀 웹진</span>
+              <h3 class="p-h">전체 글</h3>
+              <div class="p-search">제목 검색</div>
+              <div class="p-chips"><span class="p-chip on">전체 <small>12</small></span><span class="p-chip">국내 <small>9</small></span><span class="p-chip">해외 <small>3</small></span><span class="p-chip">사례조사</span></div>
+              <div class="p-thumb"><em><span class="badge-new">NEW</span></em></div>
+              <div class="p-card" style="padding-top:0">
+                <span class="p-k">사례조사 · 국내</span>
+                <b>역세권 주거 · 업무 복합단지의 앵커 선임대 전략</b>
+                <p>오피스 통임차와 상가 선임대 후분양을 함께 쓴 사례.</p>
+                <div class="p-meta"><span class="p-pills"><span style="background:#E3F2EC;color:#1F6B53">주거</span><span style="background:#FBEEDF;color:#9A5300">리테일</span></span><span>2026.12.02</span></div>
+              </div>
+              <div class="p-card">
+                <span class="p-k">시장조사</span>
+                <b>11월 복합개발 인허가 동향</b>
+                <div class="p-meta"><span class="p-pills"><span style="background:#E6ECF5;color:#34548A">오피스</span></span><span>2026.11.28</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="phone-cap">목록 — 메뉴 · 필터는 한 줄 가로 스크롤, 카드는 한 줄에 하나</div>
+        </div>
+        <div>
+          <div class="phone">
+            <div class="p-bar">
+              <div class="p-bar-row"><span class="p-brand"><span class="p-logo">MX</span>MIX Lab</span><span class="p-out">로그아웃</span></div>
+              <div class="p-nav"><span class="on">웹진</span><span>현장 위키</span><span>글 관리</span><span>Claude 연결</span></div>
+            </div>
+            <div class="p-body">
+              <span class="p-k">사례조사 › 국내</span>
+              <h3 class="p-h">역세권 주거 · 업무 복합단지</h3>
+              <div class="p-toc">▸ 목차</div>
+              <div class="p-h2">1. 개요</div>
+              <div class="p-text">지하 6층~지상 49층, 아파트와 오피스텔, 업무 · 판매시설로 구성된 복합단지다.<sup style="color:#1C6CB8">[1]</sup></div>
+              <div class="p-tbl"><table><thead><tr><th>구분</th><th>공동주택</th><th>오피스텔</th><th>업무</th><th>판매</th></tr></thead><tbody><tr><td>지상(평)</td><td>18,584</td><td>11,624</td><td>12,522</td><td>3,685</td></tr><tr><td>용적률</td><td>239.97%</td><td>150.10%</td><td>161.69%</td><td>47.59%</td></tr></tbody></table></div>
+            </div>
+          </div>
+          <div class="phone-cap">글 — 목차는 접어서 위에, 넓은 표는 표 안에서만 가로 스크롤</div>
+        </div>
+      </div>
+      <div class="mock-cap">휴대폰(375px 기준) 세 화면. 제목과 수치는 배색 확인용 예시입니다.</div>
+    </div>
+
+    <div class="mock">
+      <div class="mock-scroll">
+        <div class="desk">
+          <div class="d-bar">
+            <span class="p-brand"><span class="p-logo">MX</span>MIX Lab</span>
+            <div class="d-nav"><span class="on">웹진</span><span>현장 위키</span><span>글 관리</span><span>Claude 연결</span><span>구성원</span></div>
+            <div class="d-user"><span>양석환 · 편집</span><span class="p-out">로그아웃</span></div>
+          </div>
+          <div class="d-body">
+            <div class="d-head"><div><span class="p-eyebrow">복합사업팀 웹진</span><h3 class="p-h" style="font-size:20px">전체 글</h3></div><div class="p-search">제목 검색</div></div>
+            <div class="d-chips"><span class="p-chip on">전체 <small>12</small></span><span class="p-chip">국내 <small>9</small></span><span class="p-chip">해외 <small>3</small></span><span class="sep"></span><span class="p-chip">시장조사</span><span class="p-chip">사례조사</span><span class="p-chip">현장노트</span><span class="sep"></span><span class="p-chip">주거</span><span class="p-chip">오피스</span><span class="p-chip">리테일</span></div>
+            <div class="d-feature">
+              <div class="p-thumb"><em><span class="badge-new">NEW</span></em></div>
+              <div class="p-card" style="border:0;justify-content:center"><span class="p-k">사례조사 · 국내</span><b style="font-size:18px">역세권 주거 · 업무 복합단지의 앵커 선임대 전략</b><p>오피스 통임차와 상가 선임대 후분양을 함께 쓴 사례.</p><div class="p-meta"><span class="p-pills"><span style="background:#E3F2EC;color:#1F6B53">주거</span><span style="background:#FBEEDF;color:#9A5300">리테일</span></span><span>2026.12.02</span></div></div>
+            </div>
+            <div class="d-grid">
+              <div class="p-card"><span class="p-k">시장조사</span><b>11월 복합개발 인허가 동향</b><div class="p-meta" style="margin-top:auto"><span class="p-pills"><span style="background:#E6ECF5;color:#34548A">오피스</span></span><span>11.28</span></div></div>
+              <div class="p-card"><span class="p-k">사례조사 · 해외</span><b>철도부지 재생형 복합개발의 공공기여 구조</b><div class="p-meta" style="margin-top:auto"><span class="p-pills"><span style="background:#F8E6EC;color:#962F50">문화·공공</span></span><span>11.24</span></div></div>
+              <div class="p-card"><span class="p-k">현장노트</span><b>대형 리테일 앵커 교체 후 1년</b><div class="p-meta" style="margin-top:auto"><span class="p-pills"><span style="background:#FBEEDF;color:#9A5300">리테일</span></span><span>11.20</span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="mock-cap">넓은 화면(1000px 이상) — 같은 요소를 옆으로 펼친 모습. 글 화면은 본문 오른쪽에 목차를 고정합니다.</div>
+    </div>
+  </section>
+
+  <!-- 6. 모바일 규칙 -->
+  <section>
+    <div class="sec-head">
+      <span class="tag">06 · MOBILE</span>
+      <h2>모바일 규칙</h2>
+      <p>현장에서 휴대폰으로 열어 보는 경우가 많아, 모든 화면은 375px 폭에서 먼저 맞춥니다.</p>
+    </div>
+    <div class="bp">
+      <div><b>~759px · 휴대폰</b><code>기본값</code><span>한 단. 메뉴는 상단 바 둘째 줄, 필터는 한 줄 가로 스크롤. 좌우 여백 14px.</span></div>
+      <div><b>760~999px · 태블릿</b><code>@media (min-width:760px)</code><span>메뉴가 상단 바 한 줄로 올라가고, 카드는 두 단. 목차는 아직 본문 위 접이식.</span></div>
+      <div><b>1000px~ · 데스크톱</b><code>@media (min-width:1000px)</code><span>카드 세 단, 글 화면 오른쪽에 목차 고정. 본문 폭은 760px을 넘기지 않습니다.</span></div>
+    </div>
+    <ul class="rules">
+      <li><span class="ok">○</span><span><b>누르는 것은 44px 이상.</b> 버튼 · 메뉴 · 필터 칩 높이. 로그인 입력칸과 주 버튼은 48px.</span></li>
+      <li><span class="ok">○</span><span><b>입력칸 글자는 16px 이상.</b> 더 작으면 아이폰이 화면을 확대해 버립니다.</span></li>
+      <li><span class="ok">○</span><span><b>주 버튼은 휴대폰에서 가로 꽉 채움.</b> 엄지가 닿는 아래쪽에 둡니다.</span></li>
+      <li><span class="ok">○</span><span><b>넓은 표는 표 안에서만 가로 스크롤.</b> 첫 열(항목명)은 줄바꿈하지 않고, 페이지 전체가 옆으로 밀리면 안 됩니다.</span></li>
+      <li><span class="ok">○</span><span><b>상단 바는 붙박이(sticky).</b> 높이 휴대폰 44+38px, 데스크톱 52px. 제목 이동 시 그만큼 띄웁니다.</span></li>
+      <li><span class="ok">○</span><span><b>노치 · 홈바 여백을 지킨다.</b> 좌우 · 아래 여백에 <code>env(safe-area-inset-*)</code>.</span></li>
+      <li><span class="no">×</span><span><b>마우스를 올려야만 보이는 정보 금지.</b> 휴대폰엔 hover가 없습니다.</span></li>
+      <li><span class="no">×</span><span><b>왼쪽 레일 · 메뉴 트리 · 메일함식 행 목록 금지.</b> 좁은 화면에서 본문을 밀어내고 메일함처럼 보입니다.</span></li>
+    </ul>
+  </section>
+
+  <!-- 7. 비율과 규칙 -->
+  <section>
+    <div class="sec-head">
+      <span class="tag">07 · USAGE</span>
+      <h2>한 화면 안의 비율과 규칙</h2>
+      <p>그룹웨어처럼 흰 바탕이 대부분이고, 네이비는 틀과 선택 상태에만 씁니다.</p>
+    </div>
+    <div class="ratio" role="img" aria-label="면적 비율: 흰색·회색 70%, 네이비 계열 22%, 용도색·강조색 8%">
+      <div style="flex:70;background:#FFFFFF;color:#4E5560">흰색 · 회색 70%</div>
+      <div style="flex:22;background:#D9E3ED;color:#004483">네이비 계열 22%</div>
+      <div style="flex:8;background:#D9822B;color:#14181D">8%</div>
+    </div>
+    <ul class="rules">
+      <li><span class="ok">○</span><span><b>네이비 채움 버튼은 한 화면에 하나.</b> 인증번호 받기 · 저장처럼 그 화면의 주 동작에만. (선택된 필터 칩은 버튼이 아니라 상태 표시)</span></li>
+      <li><span class="ok">○</span><span><b>현재 위치 = 네이비 채움 또는 흰 밑줄.</b> 상단 메뉴는 흰 밑줄, 선택된 필터 칩은 네이비 채움. 옅은 navy-100 배경은 강조 행에만.</span></li>
+      <li><span class="ok">○</span><span><b>용도색은 태그와 차트에만.</b> 같은 용도는 어디서나 같은 색.</span></li>
+      <li><span class="no">×</span><span><b>용도색을 버튼 · 링크에 쓰지 않기.</b> 누를 수 있는 것은 네이비와 링크 블루뿐입니다.</span></li>
+      <li><span class="no">×</span><span><b>gray-400, 스카이를 글자색으로 쓰지 않기.</b> 흰 바탕 대비가 3:1 미만입니다.</span></li>
+      <li><span class="no">×</span><span><b>그라데이션 · 그림자 금지.</b> 그룹웨어가 평면이라 이질감이 생깁니다. 썸네일 자리표시만 예외.</span></li>
+    </ul>
+  </section>
+
+  <!-- 8. 대비 -->
+  <section>
+    <div class="sec-head">
+      <span class="tag">08 · CONTRAST</span>
+      <h2>글자 대비 확인</h2>
+      <p>WCAG 기준 본문 4.5:1 이상. 그룹웨어 원래 값 중 기준 미달인 두 개는 한 단계 진하게 바꿨습니다.</p>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>조합</th><th>미리보기</th><th>대비</th><th>판정</th><th>비고</th></tr></thead>
+        <tbody>
+          <tr><td>흰 글자 / navy-600</td><td><span class="sw2" style="background:#004483;color:#fff">가Aa</span></td><td class="num">9.75</td><td><span class="pass">통과</span></td><td>상단 바, 주요 버튼, 선택된 칩</td></tr>
+          <tr><td>navy-600 / navy-100</td><td><span class="sw2" style="background:#D9E3ED;color:#004483">가Aa</span></td><td class="num">7.50</td><td><span class="pass">통과</span></td><td>강조 행 · 목차 위치</td></tr>
+          <tr><td>gray-900 / navy-100</td><td><span class="sw2" style="background:#D9E3ED;color:#14181D">가Aa</span></td><td class="num">13.72</td><td><span class="pass">통과</span></td><td>강조 행 본문</td></tr>
+          <tr><td>gray-500 / 흰색</td><td><span class="sw2" style="background:#fff;color:#6E7580">가Aa</span></td><td class="num">4.65</td><td><span class="pass">통과</span></td><td>날짜 · 메타</td></tr>
+          <tr><td>gray-400 / 흰색</td><td><span class="sw2" style="background:#fff;color:#969CA5">가Aa</span></td><td class="num">2.76</td><td><span class="warn">글자 금지</span></td><td>아이콘 전용</td></tr>
+          <tr><td>링크 #1C6CB8 / 흰색</td><td><span class="sw2" style="background:#fff;color:#1C6CB8">가Aa</span></td><td class="num">5.40</td><td><span class="pass">통과</span></td><td>그룹웨어 #237BCE(4.38)에서 조정</td></tr>
+          <tr><td>흰 글자 / #4A74D4</td><td><span class="sw2" style="background:#4A74D4;color:#fff">12</span></td><td class="num">4.43</td><td><span class="pass">굵은 숫자</span></td><td>그룹웨어 #618DE6(3.25)에서 조정</td></tr>
+          <tr><td>navy-800 / 스카이</td><td><span class="sw2" style="background:#49BEDF;color:#002B53">NEW</span></td><td class="num">6.61</td><td><span class="pass">통과</span></td><td>흰 글자는 2.16이라 불가</td></tr>
+          <tr><td>용도 태그 글자 / 배경</td><td><span class="sw2" style="background:#FBEEDF;color:#9A5300">리테일</span></td><td class="num">5.09~6.47</td><td><span class="pass">통과</span></td><td>여섯 용도 모두</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 9. 토큰 -->
+  <section>
+    <div class="sec-head">
+      <span class="tag">09 · TOKENS</span>
+      <h2>CSS 토큰</h2>
+      <p>개발에 바로 붙여 넣을 수 있는 변수 목록입니다.</p>
+    </div>
+    <div class="code-box">
+      <button class="copy" id="copy-tokens" type="button">복사</button>
+<pre id="tokens">:root {
+  /* Primary · 네이비 */
+  --navy-50:  #F2F6FA;  --navy-100: #D9E3ED;  --navy-200: #B7CADF;
+  --navy-300: #8BA9CB;  --navy-400: #5682B3;  --navy-500: #23629E;
+  --navy-600: #004483;  --navy-700: #00386C;  --navy-800: #002B53;
+  --navy-900: #001C37;
+
+  /* Neutral */
+  --gray-0:   #FFFFFF;  --gray-50:  #F5F6F8;  --gray-100: #EBEDF0;
+  --gray-200: #DADDE2;  --gray-300: #C3C8CF;  --gray-400: #969CA5;
+  --gray-500: #6E7580;  --gray-600: #4E5560;  --gray-700: #353B44;
+  --gray-900: #14181D;
+
+  /* 역할 */
+  --bg:            var(--gray-0);
+  --bg-hover:      var(--gray-50);
+  --bg-unread:     var(--navy-100);
+  --line:          var(--gray-200);
+  --text:          var(--gray-900);
+  --text-sub:      var(--gray-600);
+  --text-meta:     var(--gray-500);
+  --primary:       var(--navy-600);
+  --primary-hover: var(--navy-700);
+  --link:          #1C6CB8;
+
+  /* 화면 틀 · 모바일 (06 · MOBILE) */
+  --tap:        44px;   /* 누르는 것 최소 높이 */
+  --tap-main:   48px;   /* 로그인 입력칸 · 주 버튼 */
+  --bar-h:      52px;   /* 상단 바 (데스크톱) */
+  --bar-h-m:    82px;   /* 상단 바 44 + 메뉴 줄 38 (휴대폰) */
+  --gutter-m:   14px;   /* 휴대폰 좌우 여백 */
+  --content-w:  760px;  /* 글 본문 최대 폭 */
+  /* 중단점: 760px (태블릿) · 1000px (데스크톱) */
+
+  /* 상태 */
+  --badge-new-bg:  #49BEDF;  --badge-new-fg: var(--navy-800);
+  --badge-count:   #4A74D4;
+  --star:          #F2B01E;
+  --danger:        #C63B36;
+
+  /* 용도 분류 (차트 / 태그 배경 / 태그 글자) */
+  --use-res:    #2E8B6E;  --use-res-bg:    #E3F2EC;  --use-res-fg:    #1F6B53;  /* 주거 */
+  --use-off:    #4A6FA5;  --use-off-bg:    #E6ECF5;  --use-off-fg:    #34548A;  /* 오피스 */
+  --use-ret:    #D9822B;  --use-ret-bg:    #FBEEDF;  --use-ret-fg:    #9A5300;  /* 리테일 */
+  --use-htl:    #8A5CB8;  --use-htl-bg:    #F0E9F7;  --use-htl-fg:    #6A3F96;  /* 호텔·숙박 */
+  --use-civ:    #C2456B;  --use-civ-bg:    #F8E6EC;  --use-civ-fg:    #962F50;  /* 문화·공공 */
+  --use-sup:    #8A939E;  --use-sup-bg:    #ECEEF1;  --use-sup-fg:    #4E5560;  /* 지원·주차 */
+}</pre>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  var btn=document.getElementById('copy-tokens'), pre=document.getElementById('tokens');
+  btn.addEventListener('click',function(){
+    var done=function(){btn.textContent='복사됨';setTimeout(function(){btn.textContent='복사'},1600)};
+    var fallback=function(){var r=document.createRange();r.selectNodeContents(pre);var s=getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='선택됨 · Ctrl+C';setTimeout(function(){btn.textContent='복사'},2400)};
+    try{navigator.clipboard.writeText(pre.textContent).then(done,fallback)}catch(e){fallback()}
+  });
+})();
+</script>
