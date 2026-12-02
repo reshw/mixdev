@@ -418,7 +418,7 @@ async function resolveSources(body: string | undefined, codes: string[] | undefi
 }
 
 function checkCover(url?: string) {
-  if (url && !/^https:\/\//i.test(url)) throw new UserError("cover_url 은 https:// 로 시작하는 이미지 주소여야 합니다.");
+  if (url && !/^(https:\/\/|\/media\/)/i.test(url)) throw new UserError("cover_url 은 https:// 이미지 주소나 사이트에 올린 이미지 주소(/media/…)여야 합니다.");
 }
 
 export async function draftArticle(

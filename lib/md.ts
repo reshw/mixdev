@@ -17,7 +17,8 @@ md.use({
       return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
     },
     image(token) {
-      return /^https?:/i.test(token.href) ? `<img src="${esc(token.href)}" alt="${esc(token.text)}" loading="lazy">` : esc(token.text);
+      // 외부 https 이미지 + 사이트에 올린 이미지(/media/… — 로그인한 사람만 열림)
+      return /^(https?:|\/media\/)/i.test(token.href) ? `<img src="${esc(token.href)}" alt="${esc(token.text)}" loading="lazy">` : esc(token.text);
     },
   },
 });
