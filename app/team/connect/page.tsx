@@ -1,16 +1,38 @@
+import { reissueToken } from "@/lib/emailLogin";
+import { currentMember } from "@/lib/teamSession";
+import { IssueToken } from "./IssueToken";
+
 const SITE = process.env.PUBLIC_SITE_URL ?? "https://mixdev.vercel.app";
 
-export default function ConnectPage() {
+async function issue(): Promise<{ url?: string; error?: string }> {
+  "use server";
+  const m = await currentMember();
+  if (!m) return { error: "회사 메일로 로그인한 뒤 발급할 수 있습니다." };
+  try {
+    return { url: `${SITE}/api/mcp/${await reissueToken(m.id)}` };
+  } catch (e) {
+    console.error(e);
+    return { error: "발급하지 못했습니다. 다시 시도하세요." };
+  }
+}
+
+export default async function ConnectPage() {
+  const me = await currentMember();
   const url = `${SITE}/api/mcp/<개인토큰>`;
   return (
     <div style={{ maxWidth: 760, marginBottom: 64 }}>
       <div className="eyebrow" style={{ marginTop: 32 }}>1분 설정</div>
       <h1>내 Claude 에 MIX Lab 연결하기</h1>
       <p>
-        관리자에게 받은 <b>개인 커넥터 주소</b>(<span className="code">{url}</span>)를 한 번만 등록하면, 대화 중에
+        아래에서 발급한 <b>개인 커넥터 주소</b>(<span className="code">{url}</span>)를 한 번만 등록하면, 대화 중에
         “이 기사 A26-001 에 넣어줘”, “C26-003 위키 요약해줘” 처럼 말하는 것만으로 자료가 쌓입니다.
         주소에 개인 토큰이 들어 있으니 다른 사람과 공유하지 마세요.
       </p>
+
+      <div className="panel">
+        <h2 style={{ marginTop: 0 }}>내 커넥터 주소</h2>
+        <IssueToken action={issue} hasMember={!!me} />
+      </div>
 
       <div className="panel">
         <h2 style={{ marginTop: 0 }}>Claude 웹 · 데스크톱 앱</h2>
