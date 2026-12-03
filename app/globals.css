@@ -93,7 +93,7 @@ h1, h2, h3 { text-wrap: balance; }
   .gh-nav a { padding: 0 10px; font-size: 15px; }
 }
 
-/* ───────── 웹진 ───────── */
+/* ───────── 사례집 ───────── */
 .z-main { max-width: 1200px; margin: 0 auto; padding: 24px 20px 64px; display: flex; flex-direction: column; gap: 18px; }
 .z-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
 .z-head h1 { margin: 2px 0 0; font-size: 25px; line-height: 1.3; }

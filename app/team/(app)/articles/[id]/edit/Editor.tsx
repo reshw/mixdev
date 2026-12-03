@@ -61,7 +61,7 @@ export function Editor({ init, action }: { init: Init; action: (s: State, fd: Fo
 
       <RichEditor markdown={init.body_md} diffMarkdown={init.body_md} onChange={setBody} />
       <p className="ed-tip">
-        소제목은 <b>문단 형식</b>에서, 이미지는 <b>이미지 넣기</b>나 붙여넣기로. 근거 자료는 본문에 <code>[S-000012]</code> 처럼 적으면 웹진에서 각주가 됩니다. 오른쪽 위 전환 버튼으로 마크다운 원문 · 바뀐 곳을 볼 수 있습니다.
+        소제목은 <b>문단 형식</b>에서, 이미지는 <b>이미지 넣기</b>나 붙여넣기로. 근거 자료는 본문에 <code>[S-000012]</code> 처럼 적으면 사례집에서 각주가 됩니다. 오른쪽 위 전환 버튼으로 마크다운 원문 · 바뀐 곳을 볼 수 있습니다.
       </p>
 
       <div className="ed-foot">

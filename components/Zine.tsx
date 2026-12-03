@@ -1,4 +1,4 @@
-// 웹진 화면 조각 — 그룹웨어 포털 톤(design/color-guide.html 토큰), 모바일 우선
+// 사례집 화면 조각 — 그룹웨어 포털 톤(design/color-guide.html 토큰), 모바일 우선
 import Link from "next/link";
 import {
   ARTICLE_TYPE_LABEL,
@@ -58,7 +58,7 @@ export function titlePrefix(a: Pick<Article, "type" | "scope">) {
   return { market: "리포트", field: "현장", brief: "브리프" }[a.type as Exclude<ArticleType, "case">];
 }
 
-/** 웹진 본문 틀 — 상단 바는 레이아웃(SiteHeader)이 그린다. */
+/** 사례집 본문 틀 — 상단 바는 레이아웃(SiteHeader)이 그린다. */
 export function ZineShell({ children }: { active?: PublicFilter | null; children: React.ReactNode }) {
   return <main className="z-main">{children}</main>;
 }

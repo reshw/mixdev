@@ -46,7 +46,7 @@ export default async function EditArticle({ params }: { params: Promise<{ id: st
       <div className="eyebrow" style={{ marginTop: 24 }}>
         #{a.id} · {ARTICLE_STATUS_LABEL[a.status]} · rev {a.rev} 편집
       </div>
-      {a.status === "published" && <p className="ed-warn">발행된 글입니다. 저장하면 웹진에 바로 반영됩니다.</p>}
+      {a.status === "published" && <p className="ed-warn">발행된 글입니다. 저장하면 사례집에 바로 반영됩니다.</p>}
       <Editor
         action={save}
         init={{ id: a.id, rev: a.rev, title: a.title, dek: a.dek ?? "", cover_url: a.cover_url ?? "", body_md: a.body_md, isEditor: me.role === "editor", status: a.status }}

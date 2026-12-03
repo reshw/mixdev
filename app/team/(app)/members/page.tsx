@@ -8,7 +8,7 @@ import { requireMember } from "@/lib/teamSession";
 export const dynamic = "force-dynamic";
 
 const ROLE_HELP: Record<Role, string> = {
-  viewer: "웹진 · 위키 열람만",
+  viewer: "사례집 · 위키 열람만",
   contributor: "자료 · 위키 · 글 초안 작성 (커넥터)",
   editor: "작성 + 발행 + 구성원 관리",
 };

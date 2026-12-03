@@ -350,7 +350,7 @@ export async function myRecent(m: Member) {
   return rows;
 }
 
-// ───────── 웹진 글 ─────────
+// ───────── 사례집 글 ─────────
 
 export type ArticleType = "market" | "case" | "field" | "brief";
 export type ArticleStatus = "draft" | "review" | "published";
@@ -488,7 +488,7 @@ export async function listArticles(opts: { status?: ArticleStatus[]; type?: Arti
 
 export type PublicFilter = { type?: ArticleType; scope?: Scope; use?: Use; q?: string };
 
-/** 공개 웹진 목록 (발행된 글만, 발행일 최신순, 페이지 단위) */
+/** 사례집 목록 (발행된 글만, 발행일 최신순, 페이지 단위) */
 export async function listPublished(f: PublicFilter, page = 1, perPage = 20) {
   let q = db()
     .from("articles")

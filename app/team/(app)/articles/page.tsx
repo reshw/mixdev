@@ -31,7 +31,7 @@ export default async function TeamArticles() {
     ...(!ed && mineFixes.length ? [{ key: "fix", title: "수정 요청 받은 글", hint: "에디터 메모를 보고 고친 뒤 다시 검토 요청하세요.", list: mineFixes, empty: "" }] : []),
     { key: "draft", title: "초안", hint: "작성 중인 글. 다 쓰면 검토 요청을 누르세요.", list: drafts, empty: "초안이 없습니다." },
     ...(!ed ? [{ key: "review", title: "검토 중", hint: "에디터가 보고 있습니다. 이 동안은 에디터만 고칠 수 있습니다.", list: review, empty: "검토 중인 글이 없습니다." }] : []),
-    { key: "pub", title: "발행", hint: "웹진에 나간 글. 에디터는 바로 고칠 수 있습니다.", list: published, empty: "발행된 글이 없습니다." },
+    { key: "pub", title: "발행", hint: "사례집에 나간 글. 에디터는 바로 고칠 수 있습니다.", list: published, empty: "발행된 글이 없습니다." },
   ];
 
   return (

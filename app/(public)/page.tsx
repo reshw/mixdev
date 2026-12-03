@@ -45,7 +45,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     <ZineShell>
       <div className="z-head">
         <div>
-          <div className="eyebrow">복합사업팀 웹진</div>
+          <div className="eyebrow">복합사업팀 사례집</div>
           <h1>{filterTitle(f)}</h1>
         </div>
         <form action="/" className="z-search" role="search">

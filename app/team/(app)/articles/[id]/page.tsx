@@ -61,8 +61,8 @@ const ACTION_UI: Record<FlowAction, { hint: string; memo?: "required" | "optiona
   submit: { hint: "에디터에게 넘깁니다. 넘긴 뒤에는 에디터만 고칠 수 있습니다.", memo: "optional", primary: true },
   withdraw: { hint: "검토를 취소하고 초안으로 되돌립니다." },
   request_changes: { hint: "작성자에게 돌려보냅니다. 무엇을 고칠지 적어 주세요.", memo: "required" },
-  publish: { hint: "웹진에 바로 나갑니다.", primary: true },
-  unpublish: { hint: "웹진에서 내리고 초안으로 돌립니다." },
+  publish: { hint: "사례집에 바로 나갑니다.", primary: true },
+  unpublish: { hint: "사례집에서 내리고 초안으로 돌립니다." },
 };
 
 export default async function TeamArticle({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ err?: string; saved?: string }> }) {
@@ -146,7 +146,7 @@ export default async function TeamArticle({ params, searchParams }: { params: Pr
           {me.role === "viewer" && <p className="muted">열람 권한입니다. 작성하려면 편집 권한자에게 작성 권한을 요청하세요.</p>}
           {a.status === "published" && (
             <p style={{ marginTop: 12 }}>
-              <Link href={`/articles/${a.id}`}>웹진에서 보기 ↗</Link>
+              <Link href={`/articles/${a.id}`}>사례집에서 보기 ↗</Link>
             </p>
           )}
         </div>
