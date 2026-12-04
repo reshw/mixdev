@@ -81,7 +81,7 @@ export function normalizeBody(md: string): string {
 
 // ───────── 제목 · 주소 ─────────
 
-export const NS = ["틀", "분류", "자료"] as const;
+export const NS = ["틀", "분류", "자료", "도움말"] as const;
 export type Namespace = (typeof NS)[number] | "";
 
 export function namespaceOf(title: string): Namespace {

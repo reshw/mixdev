@@ -209,6 +209,8 @@ export async function addSource(
   requireWriter(m);
   const codes = await assertCodes(input.codes);
   if (!input.url && !input.content_md) throw new UserError("url 또는 content_md 중 하나는 있어야 합니다.");
+  if (input.kind === "table" && !input.published_at)
+    throw new UserError("엑셀 · 통계표 자료는 기준일(published_at, YYYY-MM-DD)이 필요합니다. 시트마다 기준일이 다를 수 있으니 시트 하나를 자료 하나로 넣고 그 시트의 기준일을 적으세요.");
   const url = input.url?.trim() || null;
   const hash = createHash("sha256")
     .update((url ?? input.content_md ?? "").replace(/\s+/g, " ").trim())

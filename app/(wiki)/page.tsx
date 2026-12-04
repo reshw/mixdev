@@ -100,6 +100,18 @@ export default async function FrontPage() {
               ))}
           </ul>
         </div>
+        <div className="wk-box">
+          <div className="wk-box-h">도움말</div>
+          <ul className="wk-mini">
+            {docs
+              .filter((d) => namespaceOf(d.title) === "도움말")
+              .map((d) => (
+                <li key={d.title}>
+                  <Link href={docPath(d.title)}>{d.title}</Link>
+                </li>
+              ))}
+          </ul>
+        </div>
       </aside>
     </div>
   );
