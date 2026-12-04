@@ -3,8 +3,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.PUBLIC_SITE_URL ?? "https://mixdev.vercel.app"),
-  title: { default: "사례집 — 복합사업팀", template: "%s · 사례집" },
-  description: "복합개발 시장조사와 국내외 사례조사를 정리하는 사례집",
+  title: { default: "MIX Lab 위키 — 복합사업팀", template: "%s · MIX Lab 위키" },
+  description: "복합개발 사례조사 · 시장조사 · 분석현장을 함께 쌓는 사내 위키",
   // 사내 전용
   robots: { index: false, follow: false },
 };

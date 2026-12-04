@@ -10,6 +10,9 @@ export function cleanMarkdown(md: string): string {
     }
     if (inFence) return line;
     let l = line
+      // 위키 문법: [[문서]] · [[문서|글자]] · [[분류:…]] · [* 각주]
+      .replace(/\\?\[\\\[([^\n]*?)\\?\]\\?\]/g, (_m, inner: string) => `[[${inner.replace(/\\([|_*\[\]])/g, "$1")}]]`)
+      .replace(/\\\[\\\*\s?([^\n]*?)\\?\]/g, (_m, inner: string) => `[* ${inner.replace(/\\([_*\[\]])/g, "$1")}]`)
       .replace(/\\\[(S-\d{6})\\?\]/g, "[$1]") // 근거 인용
       .replace(/\\\[([^\]\n]*?)\\?\](?![(\[:])/g, "[$1]") // [테스트] 같은 대괄호 글자 (링크가 아닐 때)
       .replace(/\\([=&])/g, "$1") // = & 는 이스케이프 불필요

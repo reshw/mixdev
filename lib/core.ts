@@ -244,12 +244,14 @@ export async function addSource(
         .single(),
     ) as Source;
   }
-  check(
-    await db()
-      .from("source_links")
-      .upsert(codes.map((c) => ({ source_id: source.id, place_code: c, linked_by: m.id })), { ignoreDuplicates: true }),
-  );
-  await db().from("places").update({ updated_at: new Date().toISOString() }).in("code", codes);
+  if (codes.length) {
+    check(
+      await db()
+        .from("source_links")
+        .upsert(codes.map((c) => ({ source_id: source.id, place_code: c, linked_by: m.id })), { ignoreDuplicates: true }),
+    );
+    await db().from("places").update({ updated_at: new Date().toISOString() }).in("code", codes);
+  }
   await audit(m, via, "add_source", { ...input, content_md: input.content_md ? `[${input.content_md.length}자]` : undefined }, { code: source.code, duplicate });
   return { source, duplicate, codes };
 }

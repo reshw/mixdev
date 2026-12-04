@@ -25,7 +25,8 @@ export default async function ConnectPage() {
       <h1>내 Claude 에 MIX Lab 연결하기</h1>
       <p>
         아래에서 발급한 <b>개인 커넥터 주소</b>(<span className="code">{url}</span>)를 한 번만 등록하면, 대화 중에
-        “이 기사 A26-001 에 넣어줘”, “C26-003 위키 요약해줘” 처럼 말하는 것만으로 자료가 쌓입니다.
+        Claude 가 위키 문서를 읽고 고칠 수 있습니다. “이 기사 읽고 과천 펜타원 문서에 반영해줘” 처럼 말하면 Claude 가 자료를 넣고
+        문서를 고친 뒤, 역사에 <b>내 이름 · Claude</b> 로 남깁니다. 위키는 위키, Claude 는 나 대신 편집하는 손입니다.
         주소에 개인 토큰이 들어 있으니 다른 사람과 공유하지 마세요.
       </p>
 
@@ -52,9 +53,10 @@ export default async function ConnectPage() {
         <h2 style={{ marginTop: 0 }}>처음 써볼 말</h2>
         <ul>
           <li>“MIX Lab 에서 내 정보 확인해줘”</li>
-          <li>“성수동 ○○ 부지를 분석현장으로 만들어줘. 주소는 …”</li>
-          <li>“이 기사 읽고 A26-001 에 자료로 넣고, 시장지표 섹션에 핵심 수치 정리해줘 — https://…”</li>
-          <li>“A26-001 위키 지금 어디까지 됐어? 비어 있는 섹션 알려줘”</li>
+          <li>“성수동 ○○ 부지 문서를 분석현장 틀로 만들어줘. 주소는 …”</li>
+          <li>“이 기사 읽고 자료로 넣은 다음, C26-002 문서의 상가 부분에 핵심 수치 반영해줘 — https://…”</li>
+          <li>“과천 펜타원 문서 읽고 비어 있는 문단이랑 확인 필요한 숫자 알려줘”</li>
+          <li>“최근 변경 보고 오늘 누가 뭘 고쳤는지 정리해줘”</li>
         </ul>
       </div>
 
@@ -64,7 +66,7 @@ export default async function ConnectPage() {
           <tr><td className="code">A26-001</td><td>분석현장 — 우리가 검토하는 대상지</td></tr>
           <tr><td className="code">C26-001</td><td>사례 — 비교 · 참고용 벤치마크</td></tr>
           <tr><td className="code">T26-001</td><td>주제 — 특정 현장에 안 묶이는 시장조사</td></tr>
-          <tr><td className="code">S-000001</td><td>자료 — 기사 · 보고서 · 메모 하나</td></tr>
+          <tr><td className="code">S-000001</td><td>자료 — 기사 · 보고서 · 메모 하나. 문서에 [S-000001] 로 인용하면 각주</td></tr>
         </tbody>
       </table>
     </div>
