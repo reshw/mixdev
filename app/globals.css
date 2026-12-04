@@ -534,3 +534,27 @@ button.linklike:hover { background: none; text-decoration: underline; }
 .wk-newform button { height: 46px; justify-self: start; padding: 0 24px; }
 .wk-tpl { border: 1px solid var(--line); padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 15px; }
 .wk-tpl legend { font-size: 14px; color: var(--text-sub); padding: 0 4px; }
+
+/* 문서: 오른쪽에 따라오는 목차 (넓은 화면) · 본문 안 목차 상자 (좁은 화면) */
+.wk-doc-wide { max-width: 1120px; }
+.wk-layout { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 44px; align-items: start; }
+.wk-col { min-width: 0; }
+.wk-side { position: sticky; top: 68px; max-height: calc(100vh - 84px); overflow-y: auto; scrollbar-width: thin; }
+.wk-side-toc { border-left: 2px solid var(--line); padding-left: 14px; font-size: 14.5px; }
+.wk-side-h { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+.wk-side-toc ol { list-style: none; margin: 0; padding: 0; }
+.wk-side-toc li { margin: 0; }
+.wk-side-toc li.d3 { padding-left: 14px; }
+.wk-side-toc li.d4 { padding-left: 28px; font-size: 14px; }
+.wk-side-toc a { display: block; padding: 3px 0 3px 8px; margin-left: -16px; border-left: 2px solid transparent; color: var(--text-sub); text-decoration: none; line-height: 1.45; }
+.wk-side-toc a:hover { color: var(--primary); }
+.wk-side-toc li.on > a { color: var(--primary); font-weight: 600; border-left-color: var(--primary); }
+.wk-side-toc .n { color: var(--link); font-variant-numeric: tabular-nums; font-size: 13px; }
+.wk-side-top { display: block; margin-top: 10px; font-size: 13.5px; color: var(--text-meta); text-decoration: none; }
+.wk-side-top:hover { color: var(--primary); }
+.wk-layout .wk-toc-inline { display: none; }
+@media (max-width: 1100px) {
+  .wk-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .wk-side { display: none; }
+  .wk-layout .wk-toc-inline { display: inline-block; }
+}

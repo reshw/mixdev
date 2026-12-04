@@ -21,6 +21,7 @@ import {
 import { docPath, kst, namespaceOf, titleFromParams } from "@/lib/wikiText";
 import { renderMd } from "@/lib/md";
 import { DocHead } from "@/components/DocHead";
+import { SideToc } from "@/components/SideToc";
 
 export const dynamic = "force-dynamic";
 
@@ -75,7 +76,7 @@ export default async function DocPage({ params, searchParams }: Props) {
   const rest = cut >= 0 ? html.slice(cut) : "";
 
   return (
-    <article className="wk-doc">
+    <article className="wk-doc wk-doc-wide" id="top">
       <DocHead title={doc.title} tab="doc" canEdit={canEdit} />
       {from && (
         <p className="wk-redirect">
@@ -92,10 +93,12 @@ export default async function DocPage({ params, searchParams }: Props) {
         {names.get(doc.updated_by ?? "") ? ` · ${names.get(doc.updated_by ?? "")}` : ""}
       </p>
 
+      <div className={toc.length > 1 ? "wk-layout" : undefined}>
+      <div className="wk-col">
       {place && <Infobox place={place} />}
       <div className="prose wk-body" dangerouslySetInnerHTML={{ __html: lead }} />
       {toc.length > 1 && (
-        <nav className="wk-toc" id="toc" aria-label="목차">
+        <nav className="wk-toc wk-toc-inline" id="toc" aria-label="목차">
           <div className="wk-toc-h">목차</div>
           <ol>
             {toc.map((t) => (
@@ -150,6 +153,13 @@ export default async function DocPage({ params, searchParams }: Props) {
           <p className="muted">아직 없음</p>
         )}
       </section>
+      </div>
+      {toc.length > 1 && (
+        <aside className="wk-side">
+          <SideToc toc={toc} />
+        </aside>
+      )}
+      </div>
     </article>
   );
 }
